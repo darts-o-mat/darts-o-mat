@@ -313,6 +313,39 @@ func TestRealThrows(t *testing.T) {
 	}
 }
 
+func TestTipContrast(t *testing.T) {
+	t.Parallel()
+	// A straight barrel, with the final four rows just visible. Only
+	// the first of those rows has pixels above the midpoint (18.5).
+	for _, tt := range []struct {
+		clear, used int
+		wantY       float64
+	}{
+		{4, 4, 36},
+		{3, 16, 37.5}, // too few clear pixels: use the whole end
+	} {
+		before := image.NewRGBA(image.Rect(0, 0, 40, 40))
+		after := image.NewRGBA(before.Bounds())
+		for y := range 40 {
+			for x := range 4 {
+				var contrast uint8 = 18
+				if y < 36 {
+					contrast = 50
+				} else if y == 36 && x < tt.clear {
+					contrast = 19
+				}
+				after.SetRGBA(x, y, color.RGBA{R: contrast, A: 255})
+			}
+		}
+		opts := DefaultDetectOptions
+		opts.Blur = 0
+		tr := TraceDart(before, after, opts, ReferenceScale, nil)
+		if tr.Err != nil || len(tr.Area) != 160 || len(tr.TipEnd) != tt.used || tr.Tip.Tip.Y != tt.wantY {
+			t.Errorf("%d clear pixels: area %d, end %d, y %v, error %v", tt.clear, len(tr.Area), len(tr.TipEnd), tr.Tip.Tip.Y, tr.Err)
+		}
+	}
+}
+
 // TestTipOnDartAxis checks that the tip is found at the end of the point (located by
 // hand) in cases where it used to be off or missing. The frames come with a newer calibration than
 // testdata/calibration.json, so only the pixel is checked.

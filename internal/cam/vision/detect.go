@@ -90,6 +90,9 @@ func ToRGBA(img image.Image) *image.RGBA {
 type Mask struct {
 	W, H int
 	Pix  []bool
+	// Blurred color differences for locating the tip within the changed
+	// area. Masks of earlier darts only need the bits.
+	diff []uint8
 }
 
 func (m *Mask) at(x, y int) bool {
@@ -155,7 +158,7 @@ func Diff(before, after *image.RGBA, threshold, weak uint8, blurRadius int) *Mas
 	blur(plane, w, h, blurRadius)
 
 	diff := make([]uint8, w*h)
-	m := &Mask{W: w, H: h, Pix: make([]bool, w*h)}
+	m := &Mask{W: w, H: h, Pix: make([]bool, w*h), diff: diff}
 	var queue []int
 	for i := range diff {
 		d := max(abs(int(plane[i*3])), abs(int(plane[i*3+1])), abs(int(plane[i*3+2])))
@@ -284,7 +287,7 @@ func detect(mask *Mask, p detectParams, darts *Mask, tr *Trace) (Detection, []im
 		if margin > 0 {
 			left = darts.dilate(margin)
 		}
-		without := &Mask{W: mask.W, H: mask.H, Pix: make([]bool, len(mask.Pix))}
+		without := &Mask{W: mask.W, H: mask.H, Pix: make([]bool, len(mask.Pix)), diff: mask.diff}
 		remaining := 0
 		for i, set := range mask.Pix {
 			if set && !left.Pix[i] {
@@ -328,7 +331,7 @@ func detectIn(mask *Mask, p detectParams, tr *Trace) (Detection, []image.Point, 
 	if seed == nil {
 		return Detection{}, area, ErrNotElongated
 	}
-	d, err := tipOf(seed, area, tr)
+	d, err := mask.tipOf(seed, area, p, tr)
 	return d, area, err
 }
 
@@ -553,7 +556,7 @@ const tipAxisPart = 0.4
 // tipOf finds the tip of the dart: the lower end of the area along the seed's axis.
 // The cameras look across the board from its rim, so a dart sticking out of the
 // board points up in the image.
-func tipOf(seed, area []image.Point, tr *Trace) (Detection, error) {
+func (m *Mask) tipOf(seed, area []image.Point, params detectParams, tr *Trace) (Detection, error) {
 	center, axis := tipAxis(seed)
 	if tr != nil {
 		c, a, _ := principalAxis(lowerHalf(seed))
@@ -569,22 +572,42 @@ func tipOf(seed, area []image.Point, tr *Trace) (Detection, error) {
 	slices.Sort(sorted)
 	// Skip the 3 most extreme pixels, so single stray pixels don't move the tip.
 	// (A percentile would cut off too much: the point is only about 2 px wide.)
-	tipT := sorted[max(len(sorted)-4, 0)]
+	const minEndPixels = 4
+	tipT := sorted[max(len(sorted)-minEndPixels, 0)]
 
 	// The tip is where the pixels within 3 px of the tip end are on average along the
 	// axis (moving it to the very end was tried on real throws in 2026-10 and didn't
 	// help), on the axis line through the barrel: across the axis these pixels are
 	// skewed by the point's shadow or a wire beside it (event 33 of 2026-10-14: 4 px
 	// beside the point, on the wire between 16 and 7 instead of in the 7).
-	var t float64
-	var count int
+	//
+	// Keep the full change for the shape, axis and extent. Within the end
+	// pixels prefer those above the midpoint of the hysteresis thresholds
+	// to reduce the faint fringe from blurring. A low-contrast point may
+	// have too few of these, so keep the original average as a fallback.
+	threshold := (int(params.diff) + int(params.weak)) / 2
+	clearEnd := func(p image.Point) bool {
+		return m.diff != nil && int(m.diff[p.Y*m.W+p.X]) > threshold
+	}
+	var t, strong float64
+	var count, strongCount int
 	for i, p := range area {
 		if math.Abs(ts[i]-tipT) <= 3 {
 			t += ts[i]
 			count++
+			if clearEnd(p) {
+				strong += ts[i]
+				strongCount++
+			}
 			if tr != nil {
 				tr.TipEnd = append(tr.TipEnd, p)
 			}
+		}
+	}
+	if strongCount >= minEndPixels {
+		t, count = strong, strongCount
+		if tr != nil {
+			tr.TipEnd = slices.DeleteFunc(tr.TipEnd, func(p image.Point) bool { return !clearEnd(p) })
 		}
 	}
 	if count == 0 {
