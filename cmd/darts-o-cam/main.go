@@ -170,8 +170,14 @@ func analyze(args []string) error {
 		configDir = fs.String("config", defaultDir, "directory with the configuration of the cameras")
 		dir       = fs.String("dir", ".", "directory with the frames saved with -save")
 		out       = fs.String("out", "", "directory for the annotated images (default: -dir)")
+		csvOutput = fs.Bool("csv", false, "write one CSV row per event to stdout, without annotated images")
+		compare   = fs.String("compare", "", "compare results with a CSV file (event,result), without annotated images")
 	)
 	_ = fs.Parse(args)
+	reportOnly := *csvOutput || *compare != ""
+	if reportOnly && *out != "" {
+		return errors.New("-out cannot be combined with -csv or -compare")
+	}
 	if *out == "" {
 		*out = *dir
 	}
@@ -186,6 +192,11 @@ func analyze(args []string) error {
 	if err != nil {
 		return err
 	}
+	if len(events) == 0 {
+		return fmt.Errorf("no saved frames (like 001-cam1-before.png) in %s", *dir)
+	}
+	var results []analysisResult
+	start := time.Now()
 	// The images of the empty board, to tell darts pulled out like the detection does.
 	empty := map[string]*image.RGBA{}
 	for _, cam := range calib.Cameras {
@@ -198,7 +209,9 @@ func analyze(args []string) error {
 	earlier := map[string][]image.Point{}
 	for _, n := range events {
 		type frames struct {
-			cam           vision.CameraCalibration
+			name          string
+			mapping       vision.Mapping
+			scale         float64
 			before, after *image.RGBA
 			matched       *image.RGBA // after with the exposure of before
 			changed       *vision.Mask
@@ -212,39 +225,69 @@ func analyze(args []string) error {
 			prefix := filepath.Join(*dir, fmt.Sprintf("%03d-%s", n, cam.Name))
 			before, err1 := readFrame(prefix + "-before")
 			after, err2 := readFrame(prefix + "-after")
-			if err1 != nil || err2 != nil {
+			if errors.Is(err1, os.ErrNotExist) && errors.Is(err2, os.ErrNotExist) {
 				continue
+			}
+			if err := errors.Join(err1, err2); err != nil {
+				return fmt.Errorf("%s: %w", prefix, err)
+			}
+			if before.Bounds() != after.Bounds() || before.Bounds().Dx() != cam.Width || before.Bounds().Dy() != cam.Height {
+				return fmt.Errorf("%s: frame size does not match calibration (%dx%d)", prefix, cam.Width, cam.Height)
 			}
 			m, err := cam.Mapping()
 			if err != nil {
 				return err
 			}
 			scale := vision.PixelScale(m.ToBoard)
-			matched, changed := vision.Compare(before, after, opts, scale)
-			cams = append(cams, frames{cam, before, after, matched, changed})
 			takeout = takeout || watch.Takeout(before, after, scale)
+			cams = append(cams, frames{name: cam.Name, mapping: m, scale: scale, before: before, after: after})
 			withEmpty = withEmpty && empty[cam.Name] != nil
 		}
-		withEmpty = withEmpty && len(cams) > 0
+		if len(cams) == 0 {
+			return fmt.Errorf("event %d: no frames for the configured cameras", n)
+		}
+		if !takeout {
+			for i := range cams {
+				c := &cams[i]
+				c.matched, c.changed = vision.Compare(c.before, c.after, opts, c.scale)
+			}
+		}
 		if !takeout && withEmpty {
 			var before, after, empties []*image.RGBA
 			var changes []*vision.Mask
 			for _, c := range cams {
 				before, after, changes = append(before, c.before), append(after, c.matched), append(changes, c.changed)
-				empties = append(empties, empty[c.cam.Name])
+				empties = append(empties, empty[c.name])
 			}
 			takeout = vision.PulledOut(before, after, empties, changes)
 		}
 		if takeout {
-			fmt.Printf("event %d: darts pulled out\n", n)
+			if !reportOnly {
+				fmt.Printf("event %d: darts pulled out\n", n)
+			}
+			results = append(results, analysisResult{event: n, result: "takeout"})
 			clear(earlier)
 			continue
 		}
 
 		var tips []vision.Tip
 		for _, c := range cams {
-			m, _ := c.cam.Mapping()
-			scale := vision.PixelScale(m.ToBoard)
+			d, dartArea, err := c.changed.DetectDartBeside(opts, c.scale, earlier[c.name])
+			// Like Watcher.rememberDart, keep the area even if this camera
+			// could not locate the tip. It can hide the next dart.
+			earlier[c.name] = append(earlier[c.name], dartArea...)
+			var b dartboard.Point
+			var radial, tangential float64
+			if err == nil {
+				b = c.mapping.Tip(d, opts.TipShift)
+				radial, tangential = c.mapping.Resolution(b)
+				if b.Radius() <= vision.MaxBoardRadius {
+					tips = append(tips, vision.Tip{Point: b, Radial: radial, Tangential: tangential, Hidden: d.Hidden})
+				}
+			}
+			if reportOnly {
+				continue
+			}
 			annotated := image.NewRGBA(c.after.Bounds())
 			copy(annotated.Pix, c.after.Pix)
 			for i, set := range c.changed.Pix {
@@ -252,42 +295,45 @@ func analyze(args []string) error {
 					annotated.SetRGBA(i%c.changed.W, i/c.changed.W, color.RGBA{255, 0, 0, 255})
 				}
 			}
-
-			line := fmt.Sprintf("event %d %s: changed %d px", n, c.cam.Name, c.changed.Count())
-			if d, dartArea, err := vision.DetectDartBeside(c.before, c.after, opts, scale, earlier[c.cam.Name]); err != nil {
+			line := fmt.Sprintf("event %d %s: changed %d px", n, c.name, c.changed.Count())
+			if err != nil {
 				line += ", " + err.Error()
 			} else {
-				earlier[c.cam.Name] = append(earlier[c.cam.Name], dartArea...)
 				line += fmt.Sprintf(", dart %d px", len(dartArea))
-				b := m.Tip(d, opts.TipShift)
-				radial, tangential := m.Resolution(b)
 				line += fmt.Sprintf(", tip %.0f,%.0f px -> %.0f,%.0f mm (%.1f mm from the center) %s (%.1f/%.1f px/mm towards the center/along the ring)", d.Tip.X, d.Tip.Y, b.X, b.Y, b.Radius(), dartboard.Score(b).String(), radial, tangential)
 				if d.Hidden {
 					line += ", ends on an earlier dart (may be hidden)"
 				}
 				if b.Radius() > vision.MaxBoardRadius {
 					line += " (off the board, ignored)"
-				} else {
-					tips = append(tips, vision.Tip{Point: b, Radial: radial, Tangential: tangential, Hidden: d.Hidden})
 				}
 				vision.DrawCross(annotated, d.Tip, 8, color.RGBA{0, 255, 0, 255})
 			}
 			fmt.Println(line)
-			if err := camapp.WriteJPEG(filepath.Join(*out, fmt.Sprintf("%03d-%s-analyzed.jpg", n, c.cam.Name)), annotated); err != nil {
+			if err := camapp.WriteJPEG(filepath.Join(*out, fmt.Sprintf("%03d-%s-analyzed.jpg", n, c.name)), annotated); err != nil {
 				return err
 			}
 		}
+		result := analysisResult{event: n, tips: len(tips)}
 		switch p, err := vision.FuseTips(tips); {
 		case err == nil:
-			fmt.Printf("event %d: %s at %.0f,%.0f mm (%.1f mm from the center)\n", n, dartboard.Score(p).String(), p.X, p.Y, p.Radius())
+			result.result, result.point = dartboard.Score(p).String(), &p
+			if !reportOnly {
+				fmt.Printf("event %d: %s at %.0f,%.0f mm (%.1f mm from the center)\n", n, result.result, p.X, p.Y, p.Radius())
+			}
 		case withEmpty:
-			fmt.Printf("event %d: a miss no camera located (nothing was pulled out)\n", n)
+			result.result = "unlocated"
+			if !reportOnly {
+				fmt.Printf("event %d: a miss no camera located (nothing was pulled out)\n", n)
+			}
 		default:
+			result.result = "takeout"
 			clear(earlier) // no dart anywhere: most likely the darts were pulled out
 		}
+		results = append(results, result)
 	}
-	if len(events) == 0 {
-		return fmt.Errorf("no saved frames (like 001-cam1-before.png) in %s", *dir)
+	if reportOnly {
+		return reportAnalysis(results, *csvOutput, *compare, time.Since(start))
 	}
 	return nil
 }
@@ -324,6 +370,9 @@ func readFrame(path string) (*image.RGBA, error) {
 		var img *image.RGBA
 		if img, err = readImage(path + ext); err == nil {
 			return img, nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return nil, err
 		}
 	}
 	return nil, err

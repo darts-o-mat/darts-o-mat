@@ -12,7 +12,45 @@ import (
 	"github.com/sj14/darts-o-mat/internal/common/dartboard"
 )
 
-func loadRGBA(t *testing.T, path string) *image.RGBA {
+func TestDilate(t *testing.T) {
+	t.Parallel()
+	// All masks of a small non-square image, including borders and gaps.
+	for bits := range 1 << 12 {
+		m := &Mask{W: 4, H: 3, Pix: make([]bool, 12)}
+		for i := range m.Pix {
+			m.Pix[i] = bits&(1<<i) != 0
+		}
+		for _, r := range []int{0, 1, 2, 5} {
+			got := m.dilate(r)
+			for i, set := range got.Pix {
+				x, y := i%m.W, i/m.W
+				want := false
+				for p := range m.points() {
+					if abs(p.X-x) <= r && abs(p.Y-y) <= r {
+						want = true
+						break
+					}
+				}
+				if set != want {
+					t.Fatalf("mask %012b, radius %d, pixel %d,%d = %v, want %v", bits, r, x, y, set, want)
+				}
+			}
+		}
+	}
+}
+
+func BenchmarkDetectDart(b *testing.B) {
+	before := loadRGBA(b, "testdata/throws/407-cam1-before.jpg")
+	after := loadRGBA(b, "testdata/throws/407-cam1-after.jpg")
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := DetectDart(before, after, DefaultDetectOptions, ReferenceScale); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func loadRGBA(t testing.TB, path string) *image.RGBA {
 	t.Helper()
 	f, err := os.Open(path)
 	if err != nil {

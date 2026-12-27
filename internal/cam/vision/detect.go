@@ -142,25 +142,25 @@ func Diff(before, after *image.RGBA, threshold, weak uint8, blurRadius int) *Mas
 	w, h := before.Bounds().Dx(), before.Bounds().Dy()
 	plane := make([]int16, w*h*3)
 	for y := range h {
+		a := before.Pix[y*before.Stride:][:w*4]
+		b := after.Pix[y*after.Stride:][:w*4]
+		row := plane[y*w*3:][:w*3]
 		for x := range w {
-			i := y*after.Stride + x*4
-			for c := range 3 {
-				plane[(y*w+x)*3+c] = int16(after.Pix[i+c]) - int16(before.Pix[i+c])
-			}
+			i := x * 4
+			row[x*3] = int16(b[i]) - int16(a[i])
+			row[x*3+1] = int16(b[i+1]) - int16(a[i+1])
+			row[x*3+2] = int16(b[i+2]) - int16(a[i+2])
 		}
 	}
 	blur(plane, w, h, blurRadius)
 
 	diff := make([]uint8, w*h)
+	m := &Mask{W: w, H: h, Pix: make([]bool, w*h)}
+	var queue []int
 	for i := range diff {
 		d := max(abs(int(plane[i*3])), abs(int(plane[i*3+1])), abs(int(plane[i*3+2])))
 		diff[i] = uint8(d)
-	}
-
-	m := &Mask{W: w, H: h, Pix: make([]bool, w*h)}
-	var queue []int
-	for i, d := range diff {
-		if d > threshold {
+		if diff[i] > threshold {
 			m.Pix[i] = true
 			queue = append(queue, i)
 		}
@@ -207,9 +207,14 @@ func DetectDart(before, after *image.RGBA, opts DetectOptions, scale float64) (D
 // without them if the change isn't shaped like a dart, see detect. It also returns the
 // changed area of this dart.
 func DetectDartBeside(before, after *image.RGBA, opts DetectOptions, scale float64, earlier []image.Point) (Detection, []image.Point, error) {
-	p := opts.pixels(scale)
-	_, changed := p.compare(before, after)
-	return detect(changed, p, dartsMask(before.Bounds(), earlier), nil)
+	_, changed := Compare(before, after, opts, scale)
+	return changed.DetectDartBeside(opts, scale, earlier)
+}
+
+// DetectDartBeside reuses the mask from Compare when the caller also needs
+// the changed pixels for the takeout vote.
+func (m *Mask) DetectDartBeside(opts DetectOptions, scale float64, earlier []image.Point) (Detection, []image.Point, error) {
+	return detect(m, opts.pixels(scale), dartsMask(image.Rect(0, 0, m.W, m.H), earlier), nil)
 }
 
 // dartsMask marks the changed pixels of the darts thrown earlier; nil without any.
@@ -273,22 +278,28 @@ func detect(mask *Mask, p detectParams, darts *Mask, tr *Trace) (Detection, []im
 	if err != ErrNotElongated {
 		return d, area, err
 	}
+	minRetry := besideMinAreas * p.minPixels
 	for _, margin := range []int{0, p.dartMargin} {
 		left := darts
 		if margin > 0 {
 			left = darts.dilate(margin)
 		}
-		without := &Mask{W: mask.W, H: mask.H, Pix: slices.Clone(mask.Pix)}
-		for i, set := range left.Pix {
-			if set {
-				without.Pix[i] = false
+		without := &Mask{W: mask.W, H: mask.H, Pix: make([]bool, len(mask.Pix))}
+		remaining := 0
+		for i, set := range mask.Pix {
+			if set && !left.Pix[i] {
+				without.Pix[i] = true
+				remaining++
 			}
+		}
+		if remaining < minRetry {
+			break // widening the earlier darts can only remove more pixels
 		}
 		retry := tr
 		if tr != nil {
 			retry = &Trace{Changed: tr.Changed, Earlier: left, Retried: true}
 		}
-		if d2, area2, err2 := detectIn(without, p, retry); err2 == nil && len(area2) >= besideMinAreas*p.minPixels && !left.near(d2.Tip, p.hiddenDistance) {
+		if d2, area2, err2 := detectIn(without, p, retry); err2 == nil && len(area2) >= minRetry && !left.near(d2.Tip, p.hiddenDistance) {
 			if tr != nil {
 				*tr = *retry
 			}
@@ -886,29 +897,27 @@ func (m *Mask) componentsBridging(r int) [][]image.Point {
 	return result
 }
 
-// dilate grows every set pixel to a (2r+1)x(2r+1) square, separably for speed.
+// dilate grows every set pixel to a (2r+1)x(2r+1) square. Most rows are
+// empty. Grow each horizontal run as one rectangle, skipping the gaps.
 func (m *Mask) dilate(r int) *Mask {
-	tmp := make([]bool, len(m.Pix))
-	for y := 0; y < m.H; y++ {
-		run := -1 // last set pixel in this row
-		for x := 0; x < m.W+r; x++ {
-			if x < m.W && m.Pix[y*m.W+x] {
-				run = x
-			}
-			if xx := x - r; xx >= 0 && xx < m.W && run >= 0 && x-run <= 2*r {
-				tmp[y*m.W+xx] = true
-			}
-		}
-	}
 	out := &Mask{W: m.W, H: m.H, Pix: make([]bool, len(m.Pix))}
-	for x := 0; x < m.W; x++ {
-		run := -1
-		for y := 0; y < m.H+r; y++ {
-			if y < m.H && tmp[y*m.W+x] {
-				run = y
+	for y := range m.H {
+		row := m.Pix[y*m.W : (y+1)*m.W]
+		for x := 0; x < m.W; {
+			if !row[x] {
+				x++
+				continue
 			}
-			if yy := y - r; yy >= 0 && yy < m.H && run >= 0 && y-run <= 2*r {
-				out.Pix[yy*m.W+x] = true
+			left := max(0, x-r)
+			for x < m.W && row[x] {
+				x++
+			}
+			right := min(m.W, x+r)
+			for yy := max(0, y-r); yy <= min(m.H-1, y+r); yy++ {
+				span := out.Pix[yy*m.W+left : yy*m.W+right]
+				for i := range span {
+					span[i] = true
+				}
 			}
 		}
 	}

@@ -115,8 +115,9 @@ func (w *Watcher) Feed(frames []*image.RGBA) *Event {
 
 	moving := false
 	for i, f := range frames {
-		if w.params[i].changedSamples(w.prev[i], f) > w.params[i].motionSamples {
+		if w.params[i].exceeds(w.prev[i], f, w.params[i].motionSamples) {
 			moving = true
+			break
 		}
 	}
 	if moving {
@@ -142,7 +143,7 @@ func (w *Watcher) Feed(frames []*image.RGBA) *Event {
 
 	changed, takeout := false, false
 	for i, f := range frames {
-		changed = changed || w.params[i].changedSamples(ref[i], f) > w.params[i].motionSamples
+		changed = changed || w.params[i].exceeds(ref[i], f, w.params[i].motionSamples)
 		takeout = takeout || w.params[i].takeout(ref[i], f)
 	}
 	if !changed {
@@ -317,11 +318,11 @@ func (o WatchOptions) Takeout(before, after *image.RGBA, scale float64) bool {
 }
 
 func (p watchParams) takeout(before, after *image.RGBA) bool {
-	return p.changedSamples(before, after) > p.takeoutSamples
+	return p.exceeds(before, after, p.takeoutSamples)
 }
 
-// changedSamples counts the sampled pixels that changed clearly between two frames of a camera.
-func (p watchParams) changedSamples(a, b *image.RGBA) int {
+// exceeds stops as soon as enough samples have changed to decide.
+func (p watchParams) exceeds(a, b *image.RGBA, limit int) bool {
 	step, threshold := p.sampleStep, p.motionThreshold
 	n := 0
 	bounds := a.Bounds()
@@ -331,10 +332,13 @@ func (p watchParams) changedSamples(a, b *image.RGBA) int {
 			for c := range 3 {
 				if abs(int(a.Pix[i+c])-int(b.Pix[i+c])) > threshold {
 					n++
+					if n > limit {
+						return true
+					}
 					break
 				}
 			}
 		}
 	}
-	return n
+	return false
 }

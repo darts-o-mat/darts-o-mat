@@ -11,6 +11,20 @@ import (
 	"github.com/sj14/darts-o-mat/internal/common/dartboard"
 )
 
+func TestSampleLimit(t *testing.T) {
+	t.Parallel()
+	p := watchParams{sampleStep: 2, motionThreshold: 40}
+	a := image.NewRGBA(image.Rect(0, 0, 5, 3))
+	b := image.NewRGBA(a.Bounds())
+	b.SetRGBA(0, 0, color.RGBA{R: 41, G: 41}) // counts once
+	b.SetRGBA(1, 0, color.RGBA{R: 255})       // between samples
+	b.SetRGBA(2, 0, color.RGBA{R: 40})        // exactly at threshold
+	b.SetRGBA(4, 2, color.RGBA{B: 41})        // last sample
+	if !p.exceeds(a, b, 1) || p.exceeds(a, b, 2) {
+		t.Fatal("expected exactly two changed samples")
+	}
+}
+
 func TestWatcher(t *testing.T) {
 	t.Parallel()
 	calib, err := LoadCalibration("testdata/calibration.json")
