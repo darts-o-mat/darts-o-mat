@@ -492,6 +492,41 @@ func TestBlur(t *testing.T) {
 	}
 }
 
+func TestClearMajority(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		positions []float64
+		want      int
+	}{
+		{[]float64{100, 102, 160, 104}, 3},
+		{[]float64{160, 100, 102, 161, 104}, 3},
+		{[]float64{100, 102, 160, 161}, 4},      // tie
+		{[]float64{100, 102, 104, 144}, 4},      // too close to exclude
+		{[]float64{100, 115, 120, 130, 180}, 5}, // no pairwise agreement
+	} {
+		var tips []Tip
+		for _, y := range tt.positions {
+			tips = append(tips, Tip{Y: y})
+		}
+		if got := clearMajority(tips); len(got) != tt.want {
+			t.Errorf("clearMajority(%v) = %v, want %d tips", tt.positions, got, tt.want)
+		}
+	}
+}
+
+func TestFuseTipsIsolatedHighResolutionCamera(t *testing.T) {
+	t.Parallel()
+	a := Tip{Y: 101, Radial: 0.7}
+	b := Tip{Y: 104, Radial: 1.4}
+	outlier := Tip{Y: 155, Radial: 2.4}
+	for _, tips := range [][]Tip{{outlier, a, b}, {a, outlier, b}, {a, b, outlier}} {
+		p, err := FuseTips(tips)
+		if err != nil || math.Abs(p.Y-103) > 0.01 {
+			t.Errorf("FuseTips(%v) = %v, %v; want weighted pair at 103 mm", tips, p, err)
+		}
+	}
+}
+
 // TestFuseTipsDropsOutlier: a real T13 next to a dart already in the board (2026-10-11).
 // cam3 saw only part of the new dart behind the old one (35 mm off); the result must
 // be the middle of the other two instead of the one closer to cam3.

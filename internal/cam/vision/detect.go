@@ -632,6 +632,7 @@ func FuseTips(tips []Tip) (dartboard.Point, error) {
 	if visible := slices.DeleteFunc(slices.Clone(tips), func(t Tip) bool { return t.Hidden }); len(visible) > 0 && !disagree(visible) {
 		tips = visible
 	}
+	tips = clearMajority(tips)
 	p, err := fuse(tips)
 	if err != nil || len(tips) < 3 {
 		return p, err
@@ -648,6 +649,45 @@ func FuseTips(tips []Tip) (dartboard.Point, error) {
 	return fuse(inliers)
 }
 
+// A high-resolution outlier can outweigh a majority and put the median on
+// itself. Only exclude it if the majority agrees pairwise and is clearly
+// separated from every other tip. Otherwise keep the usual weighting.
+func clearMajority(tips []Tip) []Tip {
+	if len(tips) < 3 {
+		return tips
+	}
+	var group, rest []Tip
+	for _, a := range tips {
+		near := 0
+		for _, b := range tips {
+			if tipDistance(a, b) <= maxCameraDeviation {
+				near++ // includes a itself
+			}
+		}
+		if near > len(tips)/2 {
+			group = append(group, a)
+		} else {
+			rest = append(rest, a)
+		}
+	}
+	if len(group) <= len(tips)/2 || len(rest) == 0 {
+		return tips
+	}
+	for i, a := range group {
+		for _, b := range group[:i] {
+			if tipDistance(a, b) > maxCameraDeviation {
+				return tips
+			}
+		}
+		for _, b := range rest {
+			if !farApart(a, b) {
+				return tips
+			}
+		}
+	}
+	return group
+}
+
 // maxCameraDeviation is how far a camera may be from the fused position. Cameras that
 // found the tip were measured up to 16 mm apart; one that only saw part of a dart
 // hidden behind another was 30 mm off.
@@ -659,7 +699,15 @@ const maxCameraDeviation = 20.0
 // 69.5 mm in the 14, on opposite sides of the bull; their mean, 46.9 mm, was a 16. cam3,
 // whose tip ended on an earlier dart, saw the 14 at 33.1 mm.
 func disagree(tips []Tip) bool {
-	return len(tips) == 2 && math.Hypot(tips[0].X-tips[1].X, tips[0].Y-tips[1].Y) > 2*maxCameraDeviation
+	return len(tips) == 2 && farApart(tips[0], tips[1])
+}
+
+func farApart(a, b Tip) bool {
+	return tipDistance(a, b) > 2*maxCameraDeviation
+}
+
+func tipDistance(a, b Tip) float64 {
+	return math.Hypot(a.X-b.X, a.Y-b.Y)
 }
 
 func fuse(tips []Tip) (dartboard.Point, error) {

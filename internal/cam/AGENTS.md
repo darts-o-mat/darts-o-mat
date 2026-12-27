@@ -151,6 +151,8 @@ The web interface draws the computed grid (with the correction, `vision.DrawBoar
 
 ## Fusion
 
+After handling hidden cameras, check distances before weighting (`clearMajority`). If more than half the remaining tips are within `maxCameraDeviation` (20 mm) of each other and every other tip is more than 40 mm from each of them, fuse only that majority. This keeps high-resolution outliers from outweighing the whole group. A tie or an ambiguous grouping leaves all tips in the weighted calculation.
+
 Convert each camera's tip onto the board, discard results more than 225 mm from the center (`MaxBoardRadius`, e.g. a reflection in the image corner), then combine the distances to the center and the angles separately (`FuseTips`; below 31.8 mm distance, where the cameras surround the dart, per coordinate). A median per coordinate everywhere would combine x of one camera with y of another (a real T18, cam1 99.6 mm, cam3 100.2 mm, cam2 96.3 mm, became 98.0 mm and S18; `TestFuseTips`).
 
 - **Hidden tips:** a tip that ends on a dart thrown earlier (`Detection.Hidden`: within `hiddenDistance`, ~2.8 mm, of an earlier dart's changed pixels in that camera) may just be where the new dart disappears behind it. Such a camera only counts if no other camera found the dart. Real case: T20 behind two darts in the 20 (event 37), cam3 at 91.2 mm instead of ~99.5; on events 20–37 exactly the three tips marked hidden were wrong (30 mm, off the board, 9 mm), no correct one was marked. A point that disappears behind a dart ends right at its change (event 211: 2.3 px); the wider `dartMargin` of the retry also marked a tip free beside the dart before it (event 41, a T18 6.7 px from it: the camera seeing the triple best was dropped, `TestDetectDartBesideFreeNextToEarlier`, `testdata/throws/040`–`041-cam3`). The event page shows them as "(hidden)", with each camera's resolution.
@@ -184,6 +186,8 @@ The device order changes constantly under macOS (observed with ffmpeg: FaceTime 
 **Stable identifier:** the three Autodarts cameras have the same VID:PID (1e45:8022) *and* the same serial number (200910120001); macOS unique IDs and Linux `/dev/v4l/by-path` depend on the USB port. So there is no hardware ID per camera – name (plus model) selects the group, the image the individual camera. This survives replugging into other ports.
 
 ## Accuracy
+
+- Camera names depend on the calibration. For the 43 events in `~/Schreibtisch/darts-messreihe` with the repository's `vision/testdata/calibration.json`, the first before frames match the empty images in order cam1, cam3, cam2. With this calibration event 2 scores S6 (98.8 mm); the numbers below refer to a different calibration.
 
 - **Measurement series with known fields** (32 darts stuck by hand right next to wires: both sides of the inner and outer triple and double wires, in the 20, 6, 3 and 11, three per round; frames kept by the user in `~/Schreibtisch/darts-messreihe`, not in the repo; its cam1, cam2 and cam3 are cam3, cam1 and cam2 of the current calibration, so rename them before `darts-o-cam analyze`): all 32 scored right with the current detection (`darts-o-cam analyze`). With a tip shift of 1 mm the T6 at the inner wire came out as S6 (event 2, cam3 hidden behind the T20 of the same round; the two others 98.2 and 99.5 mm, weighted mean 98.9).
   - Single cameras are off by ±2–3 mm, sometimes 5–10 mm, mostly where they see the spot squeezed (≤ 0.9 px/mm towards the center): this backs the [weighting by resolution](#fusion).
