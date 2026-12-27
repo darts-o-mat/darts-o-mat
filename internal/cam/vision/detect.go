@@ -809,6 +809,10 @@ func channels(img *image.RGBA) []int16 {
 // separable, uses running sums (the cost doesn't depend on r), goes through memory
 // row by row, and divides by multiplying with the reciprocal.
 func blur(plane []int16, w, h, r int) {
+	if r == 0 || w == 0 || h == 0 {
+		return
+	}
+	r = min(r, max(w, h)-1)
 	// The sums work on the values shifted by offset, so they are never negative and
 	// the division by multiplying rounds down for negative values too.
 	const offset = 255
@@ -819,11 +823,18 @@ func blur(plane []int16, w, h, r int) {
 		div[n] = (1<<32 + uint64(n) - 1) / uint64(n)
 	}
 
-	// Rows: running sum along each row. The averages stay shifted, at most 2*offset.
-	tmp := make([]uint16, w*h*3)
-	for y := range h {
+	// Only the rows in the vertical window need their horizontal averages.
+	// Reuse a row's slot once its contribution has been subtracted.
+	rows := min(2*r+1, h)
+	tmp := make([]uint16, w*rows*3)
+	windowRow := func(y int) []uint16 {
+		start := (y % rows) * w * 3
+		return tmp[start : start+w*3]
+	}
+	sums := make([]uint32, w*3)
+	addRow := func(y int) {
 		row := plane[y*w*3 : (y+1)*w*3]
-		out := tmp[y*w*3 : (y+1)*w*3]
+		out := windowRow(y)
 		var sr, sg, sb uint32
 		n := 0
 		for x := 0; x <= r && x < w; x++ {
@@ -844,33 +855,31 @@ func blur(plane []int16, w, h, r int) {
 				n--
 			}
 		}
-	}
-
-	// Columns: running sums of whole rows, written back into plane.
-	sums := make([]uint32, w*3)
-	n := 0
-	for y := 0; y <= r && y < h; y++ {
-		for i, v := range tmp[y*w*3 : (y+1)*w*3] {
+		for i, v := range out {
 			sums[i] += uint32(v)
 		}
-		n++
+	}
+
+	// Each source row has entered the window before we overwrite it.
+	n := min(r+1, h)
+	for y := range n {
+		addRow(y)
 	}
 	for y := range h {
 		dst := plane[y*w*3 : (y+1)*w*3]
+		d := div[n]
 		for i, sum := range sums {
-			dst[i] = int16(uint64(sum)*div[n]>>32) - offset
-		}
-		if add := y + r + 1; add < h {
-			for i, v := range tmp[add*w*3 : (add+1)*w*3] {
-				sums[i] += uint32(v)
-			}
-			n++
+			dst[i] = int16(uint64(sum)*d>>32) - offset
 		}
 		if remove := y - r; remove >= 0 {
-			for i, v := range tmp[remove*w*3 : (remove+1)*w*3] {
+			for i, v := range windowRow(remove) {
 				sums[i] -= uint32(v)
 			}
 			n--
+		}
+		if add := y + r + 1; add < h {
+			addRow(add)
+			n++
 		}
 	}
 }

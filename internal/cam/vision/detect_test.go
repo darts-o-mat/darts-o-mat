@@ -495,7 +495,13 @@ func TestFuseTipsDisagreeingPair(t *testing.T) {
 // TestBlur compares the running-sum blur with averaging each neighborhood directly.
 func TestBlur(t *testing.T) {
 	t.Parallel()
-	const w, h = 13, 9
+	for _, size := range []image.Point{{13, 9}, {1, 1}, {1, 23}, {23, 1}, {7, 37}} {
+		checkBlur(t, size.X, size.Y)
+	}
+}
+
+func checkBlur(t *testing.T, w, h int) {
+	t.Helper()
 	plane := make([]int16, w*h*3)
 	for i := range plane {
 		plane[i] = int16(i*37%511 - 255) // -255 to 255, as in a difference of frames
@@ -504,7 +510,7 @@ func TestBlur(t *testing.T) {
 	floorDiv := func(sum, n int) int {
 		return int(math.Floor(float64(sum) / float64(n)))
 	}
-	for _, r := range []int{0, 1, 2, 5} {
+	for _, r := range []int{0, 1, 2, 5, 40} {
 		got := slices.Clone(plane)
 		blur(got, w, h, r)
 		for y := range h {
@@ -522,7 +528,7 @@ func TestBlur(t *testing.T) {
 						n++
 					}
 					if want := floorDiv(sum, n); int(got[(y*w+x)*3+c]) != want {
-						t.Fatalf("r=%d at %d,%d channel %d: got %d, want %d", r, x, y, c, got[(y*w+x)*3+c], want)
+						t.Fatalf("%dx%d r=%d at %d,%d channel %d: got %d, want %d", w, h, r, x, y, c, got[(y*w+x)*3+c], want)
 					}
 				}
 			}
