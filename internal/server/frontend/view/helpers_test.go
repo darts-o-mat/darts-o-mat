@@ -80,6 +80,10 @@ func TestNextDartTile(t *testing.T) {
 			if err := dartTiles(v, p, false).Render(context.Background(), &b); err != nil {
 				t.Fatal(err)
 			}
+			empty := turn.DartsPerTurn - tt.thrown
+			if got := strings.Count(b.String(), ">-<"); got != empty {
+				t.Errorf("dash placeholders = %d, want %d", got, empty)
+			}
 			want := 1
 			if tt.waiting || tt.over || tt.aborted || tt.thrown == turn.DartsPerTurn {
 				want = 0

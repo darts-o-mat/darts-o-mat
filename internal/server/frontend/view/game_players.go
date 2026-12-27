@@ -2,7 +2,6 @@ package view
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/turn"
@@ -279,7 +278,7 @@ func dartTiles(v service.GameView, p progress, keypad bool) m.Component {
 					m.If(j == 0, h.Span{Class: "text-[0.6rem] font-semibold uppercase tracking-widest text-amber-300/60", Text: t.Checkout()}),
 				)
 			} else {
-				tile = freeSlot(t, v, addable && j == 0, next, freeSlotClasses(next, false), "", h.Text(strconv.Itoa(i+1)))
+				tile = freeSlot(t, v, addable && j == 0, next, freeSlotClasses(next, false), "", h.Text("-"))
 			}
 			tiles = append(tiles, tile)
 		}
