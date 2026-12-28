@@ -29,6 +29,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: make site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: site
+          path: dist/site
+          retention-days: 1
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -43,3 +48,42 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  publish-site:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: {}
+    environment:
+      name: publish-site
+      url: https://darts-o-mat.github.io/
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: site
+          path: site
+      - name: Commit the static files on top of the published branch
+        run: |
+          git clone --no-checkout https://github.com/darts-o-mat/darts-o-mat.github.io.git published
+          cp -R site/. published/
+          cd published
+          touch .nojekyll
+          git add -A
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish darts-o-mat/darts-o-mat@$GITHUB_SHA"
+          fi
+      - name: Push to the organization site
+        working-directory: published
+        env:
+          DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/pages-key"
+          trap 'rm -f -- "$RUNNER_TEMP/pages-key"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$key"
+          unset DEPLOY_KEY
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/github-host"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/github-host"
+          git push git@github.com:darts-o-mat/darts-o-mat.github.io.git HEAD:main

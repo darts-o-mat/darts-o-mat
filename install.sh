@@ -3,7 +3,7 @@
 # how to use it is in usage() below, which -h prints.
 set -eu
 
-repo="sj14/darts-o-mat"
+repo="darts-o-mat/darts-o-mat"
 # DARTS_O_CAM_RELEASES points to another place with the same layout, e.g. a mirror (or the
 # test, install_test.sh).
 releases="${DARTS_O_CAM_RELEASES:-https://github.com/$repo/releases}"
@@ -24,8 +24,8 @@ Installs darts-o-cam, the program for the computer the cameras are connected to,
 processor, and on Linux the package manager), downloads it from the latest release,
 checks it against the release's checksums and installs it.
 
-  curl -fsSL https://raw.githubusercontent.com/sj14/darts-o-mat/main/install.sh | bash
-  curl -fsSL https://raw.githubusercontent.com/sj14/darts-o-mat/main/install.sh | bash -s -- --server
+  curl -fsSL https://raw.githubusercontent.com/darts-o-mat/darts-o-mat/main/install.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/darts-o-mat/darts-o-mat/main/install.sh | bash -s -- --server
 
 Run it again later to update: it installs the latest release over the installed one.
 
