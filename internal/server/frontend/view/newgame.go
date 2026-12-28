@@ -3,10 +3,10 @@ package view
 import (
 	"context"
 	"strconv"
+	"strings"
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
-	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
 	"github.com/sj14/darts-o-mat/internal/server/domain/player"
 	"github.com/sj14/darts-o-mat/internal/server/domain/tournament"
@@ -32,14 +32,14 @@ func numberChoices(name string, values []int, selected int) m.Component {
 }
 
 // Mode and preset links replace just the start form, with full navigation as fallback.
-func modeLink(url string) h.A {
+func modeLink(url, target string) h.A {
 	return h.A{Href: url, Ext: htmx.Attrs{
-		Get: url, Target: "#new-game", Select: "#new-game", Swap: htmx.OuterHTML, PushURL: "true",
+		Get: url, Target: target, Select: target, Swap: htmx.OuterHTML, PushURL: "true",
 	}}
 }
 
 func modeTile(mode, selected game.Mode, title, description, symbol string) h.A {
-	link := modeLink("/?mode=" + string(mode))
+	link := modeLink("/?mode="+string(mode), "#new-game")
 	colors := "border-white/10 bg-pub-800 hover:border-white/30"
 	if mode == selected {
 		colors = "border-board-green bg-board-green/15 [--glow-color:var(--color-board-green)] animate-glow"
@@ -74,70 +74,108 @@ func newGame(model HomeModel) m.Component {
 func startForm(t Texts, model HomeModel) m.Component {
 	s := model.Settings
 	var title string
-	var presets, rules m.Component = m.Fragment(), m.Fragment()
+	var rules m.Component
 	switch model.Mode {
 	case game.ModeX01:
 		title = "X01"
 		r := rulesOf[x01.Settings](s)
-		rules = h.Div{Class: "grid gap-5 sm:grid-cols-2"}.With(
+		rules = m.Fragment(ruleHelp(t, t.X01Description(), t.SingleExample(), t.DoubleExample(), t.MasterExample()), h.Div{Class: "grid gap-5 sm:grid-cols-2"}.With(
 			fieldset(t.StartScore(), chips(numberChoices("start_score", []int{301, 501, 701}, int(r.StartScore)))),
 			fieldset(t.CheckOutWith(), chips(
-				choice("out_mode", "single", t.AnyDart(), r.OutMode == x01.OutModeSingle),
-				choice("out_mode", "double", t.Double(), r.OutMode == x01.OutModeDouble),
-				choice("out_mode", "master", t.DoubleOrTriple(), r.OutMode == x01.OutModeMaster),
+				choice("out_mode", "single", outModeLabel(x01.OutModeSingle), r.OutMode == x01.OutModeSingle),
+				choice("out_mode", "double", outModeLabel(x01.OutModeDouble), r.OutMode == x01.OutModeDouble),
+				choice("out_mode", "master", outModeLabel(x01.OutModeMaster), r.OutMode == x01.OutModeMaster),
 			)),
-		)
-	case game.ModeSegmentTraining:
-		title = modeName(t, s)
-		presets = fieldset(t.TrainingPresets(), chips(
-			trainingPresetLink("around-the-clock", t.AroundTheClock()),
-			trainingPresetLink("shanghai", t.Shanghai()),
 		))
-		rules = trainingRules(t, rulesOf[segmenttraining.Settings](s), s.WithDefaults().RoundLimit)
+	case game.ModeSegmentTraining:
+		title = t.TargetTraining()
+		rules = trainingForm(t, model)
 	case game.ModeCricket:
 		title = t.Cricket()
 		r := rulesOf[cricket.Settings](s)
 		rules = m.Fragment(
-			fieldset(t.CricketVariant(),
-				chips(m.For([]cricket.Variant{cricket.VariantStandard, cricket.VariantCutThroat}, func(v cricket.Variant) h.Label {
-					return choice("variant", textValue(v), cricketVariantName(t, v), r.Variant == v)
-				})),
-				h.P{Class: hintClass, Text: t.CricketVariantHint()},
-			),
-			h.Div{Class: "group/numbers"}.With(fieldset(t.CricketNumbers(),
-				chips(
-					choice("from_ten", "", cricketNumbersName(t, false), !r.FromTen),
-					choice("from_ten", "yes", cricketNumbersName(t, true), r.FromTen),
-				),
-				h.P{Class: h.Classes(hintClass, "hidden group-has-[:checked:not([value=''])]/numbers:block"), Text: t.CricketNumbersHint()},
+			ruleHelp(t, t.CricketRules(), t.CricketExample(), t.CricketNumbersHint()),
+			fieldset(t.CricketVariant(), chips(m.For([]cricket.Variant{cricket.VariantStandard, cricket.VariantCutThroat}, func(v cricket.Variant) h.Label {
+				return choice("variant", textValue(v), cricketVariantName(t, v), r.Variant == v)
+			})), cricketHints(t.CricketVariantHint(), t.CutThroatHint())),
+			fieldset(t.CricketNumbers(), chips(
+				choice("from_ten", "", cricketNumbersName(t, false)+" + "+t.Bull(), !r.FromTen),
+				choice("from_ten", "yes", cricketNumbersName(t, true)+" + "+t.Bull()+" (Tactics)", r.FromTen),
 			)),
 		)
 	case game.ModeFreeThrow:
 		title = t.FreeThrow()
+		rules = m.Fragment()
 	default:
 		return h.P{Class: "text-white/50", Text: t.ChooseMode()}
 	}
-	return m.Fragment(presets, h.Form{Method: h.MethodPost, Action: "/games", Class: "flex flex-col gap-5"}.With(
+	return h.Form{Method: h.MethodPost, Action: "/games", Class: "group/start flex flex-col gap-5"}.With(
 		h.Input{Type: h.InputHidden, Name: "mode", Value: new(string(model.Mode))},
 		rules,
-		m.If(!model.Mode.NoWinner(), legsChoice(t, s)),
+		m.If(!model.Mode.NoWinner(), h.Div{Class: "group/format"}.With(fieldset(t.GameFormat(),
+			chips(
+				choice("format", "", t.SingleGame(), true),
+				choice("format", "knockout", "🏆 "+t.Knockout(), false),
+				choice("format", "round_robin", "🏆 "+t.RoundRobin(), false),
+			),
+			h.P{Class: h.Classes(hintClass, "hidden group-has-[:checked:not([value=''])]/format:block"), Text: t.TournamentHint(tournament.MinPlayers, tournament.MaxPlayers)},
+		))),
+		participants(t, model),
 		boardChoice(t, model.Boards),
+		m.If(!model.Mode.NoWinner(), legsChoice(t, s)),
 		moreOptions(t, model),
 		h.Div{}.With(h.Button{Type: h.ButtonSubmit, Class: h.Classes(btnPrimary, btnLarge), Text: t.StartMode(title)}),
-	))
+	)
 }
 
-func legsChoice(t Texts, s game.Settings) h.Div {
-	return h.Div{Class: "grid gap-5 sm:grid-cols-2"}.With(
-		h.Div{Class: "group/legs"}.With(fieldset(t.LegsToWin(),
-			chips(numberChoices("legs", []int{1, 2, 3, 4, 5}, s.Legs)),
-			h.P{Class: h.Classes(hintClass, "hidden group-has-[:checked:not([value='1'])]/legs:block"), Text: t.LegsHint()},
-		)),
-		h.Div{Class: "group/sets"}.With(fieldset(t.SetsToWin(),
-			chips(choice("sets", "1", t.NoSets(), s.Sets == 1), numberChoices("sets", []int{2, 3, 4, 5}, s.Sets)),
-			h.P{Class: h.Classes(hintClass, "hidden group-has-[:checked:not([value='1'])]/sets:block"), Text: t.SetsHint()},
-		)),
+func ruleHelp(t Texts, paragraphs ...string) h.Details {
+	return h.Details{}.With(h.Summary{Class: "cursor-pointer font-semibold text-board-cream", Text: t.Rules()}, m.For(paragraphs, func(text string) h.P { return h.P{Class: hintClass, Text: text} }))
+}
+
+func cricketHints(standard, cut string) m.Component {
+	return m.Fragment(
+		h.P{Class: h.Classes(hintClass, "group-has-[input[name=variant][value=cut-throat]:checked]/start:hidden"), Text: standard},
+		h.P{Class: h.Classes(hintClass, "hidden group-has-[input[name=variant][value=cut-throat]:checked]/start:block"), Text: cut})
+}
+
+func settingsSummary(t Texts, s game.Settings, section string) h.Summary {
+	title := t.MatchLength()
+	if section == "options" {
+		title = t.MoreOptions()
+	}
+	return h.Summary{Class: "cursor-pointer font-semibold"}.With(
+		h.Text(title+" "),
+		h.Span{
+			Class: "ml-2 text-sm font-normal text-white/70",
+			Aria:  &h.Aria{Live: "polite"},
+			Ext:   htmx.Attrs{Get: "/games/summary?section=" + section, Trigger: "change from:closest details", Include: "closest details", Sync: "this:replace"},
+		}.With(SettingsSummary(s, section)),
 	)
+}
+
+func SettingsSummary(s game.Settings, section string) m.Component {
+	return m.WithContext(func(ctx context.Context) m.Component {
+		t := T(ctx)
+		if section != "options" {
+			return h.Text(t.LegsHint(s.Legs, s.Sets))
+		}
+		parts := []string{t.MaxRounds(s.RoundLimit)}
+		if s.BullOff {
+			parts = append(parts, t.BullOff())
+		}
+		if s.TurnSeconds > 0 {
+			parts = append(parts, t.TurnTime(s.TurnSeconds))
+		}
+		return h.Text(strings.Join(parts, " · "))
+	})
+}
+
+func legsChoice(t Texts, s game.Settings) h.Details {
+	values := []int{1, 2, 3, 4, 5}
+	return h.Details{}.With(settingsSummary(t, s, "length"), h.Div{Class: "mt-4 grid gap-5 sm:grid-cols-2"}.With(
+		fieldset(t.LegsToWin(), chips(numberChoices("legs", values, s.Legs))),
+		fieldset(t.SetsToWin(), chips(choice("sets", "1", t.NoSets(), s.Sets == 1), numberChoices("sets", values[1:], s.Sets))),
+	))
 }
 
 // Keep the preselected board outside the collapsible options.
@@ -146,32 +184,21 @@ func boardChoice(t Texts, boards []service.BoardView) m.Component {
 		return m.Fragment()
 	}
 	selected := defaultBoard(boardsOfViews(boards))
-	return fieldset(t.Board(), chips(
+	return h.Div{ID: "start-board", Ext: htmx.Attrs{Preserve: "true"}}.With(fieldset(t.Board(), chips(
 		choice("board_id", "", t.NoBoard(), selected == 0),
 		m.For(boards, func(b service.BoardView) h.Label {
 			return choice("board_id", strconv.FormatInt(b.ID, 10), boardChoiceLabel(t, b), b.ID == selected)
 		}),
-	))
+	)))
 }
 
 // Show non-default settings immediately. Closed details still submit their fields.
 func moreOptions(t Texts, model HomeModel) h.Details {
 	s := model.Settings
 	open := s.BullOff || s.TurnSeconds != 0 || s.RoundLimit != game.MaxRoundLimit
-	return h.Details{Class: "group/more", Open: open}.With(
-		h.Summary{Class: "cursor-pointer list-none text-sm font-semibold uppercase tracking-widest text-white/50 hover:text-white/80 [&::-webkit-details-marker]:hidden"}.With(
-			h.Span{Class: "group-open/more:hidden", Text: "▸ " + t.MoreOptions()},
-			h.Span{Class: "hidden group-open/more:inline", Text: "▾ " + t.MoreOptions()},
-		),
+	return h.Details{Open: open}.With(
+		settingsSummary(t, s, "options"),
 		h.Div{Class: "mt-5 flex flex-col gap-5"}.With(
-			m.If(!model.Mode.NoWinner(), h.Div{Class: "group/format"}.With(fieldset(t.GameFormat(),
-				chips(
-					choice("format", "", t.SingleGame(), true),
-					choice("format", "knockout", "🏆 "+t.Knockout(), false),
-					choice("format", "round_robin", "🏆 "+t.RoundRobin(), false),
-				),
-				h.P{Class: h.Classes(hintClass, "hidden group-has-[:checked:not([value=''])]/format:block"), Text: t.TournamentHint(tournament.MinPlayers, tournament.MaxPlayers)},
-			))),
 			h.Div{Class: "grid gap-5 sm:grid-cols-2"}.With(
 				m.If(!s.Mode.NoWinner(), fieldset(t.WhoStarts(),
 					checkboxLabel("bull-off", "bull_off", "on", s.BullOff,
@@ -188,25 +215,24 @@ func moreOptions(t Texts, model HomeModel) h.Details {
 					h.P{Class: h.Classes(hintClass, "hidden group-has-[:checked:not([value='0'])]/turn:block"), Text: t.TurnLimitHint(game.MaxSkips)},
 				)),
 			),
-			h.Div{Class: "group/rounds"}.With(fieldset(t.RoundLimit(),
+			fieldset(t.RoundLimit(),
 				chips(numberChoices("round_limit", roundLimits, s.RoundLimit)),
-				h.P{Class: h.Classes(hintClass, "hidden group-has-[:checked:not([value='100'])]/rounds:block"), Text: t.RoundLimitHint()},
-			)),
-			participants(t, model),
+				roundHint(t, s),
+			),
 		),
 	)
 }
 
 func participants(t Texts, model HomeModel) m.Component {
 	return m.Fragment(
-		m.If(len(model.Players) > 1, fieldset(t.Players(),
-			h.Select{Name: "player_id", Class: h.Classes(inputClass, "w-auto!"), Aria: &h.Aria{Label: t.Players()}}.With(
+		fieldset(t.Players(),
+			h.Select{ID: "start-player", Ext: htmx.Attrs{Preserve: "true"}, Name: "player_id", Class: h.Classes(inputClass, "w-auto!"), Aria: &h.Aria{Label: t.Players()}}.With(
 				m.For(model.Players, func(p player.Player) h.Option {
 					return h.Option{Value: new(strconv.FormatInt(p.ID, 10)), Text: p.Name}
 				}),
 			),
 			h.P{Class: hintClass, Text: t.FirstPlayerHint()},
-		)),
+		),
 		m.If(!model.Mode.NoWinner(), h.Div{Class: "group/open"}.With(fieldset(t.Strangers(),
 			checkboxLabel("open", "open", "on", false, h.Text(t.AllowStrangers())),
 			h.Div{Class: "hidden group-has-[#open:checked]/open:block"}.With(
@@ -219,4 +245,18 @@ func participants(t Texts, model HomeModel) m.Component {
 			),
 		))),
 	)
+}
+
+func roundHint(t Texts, s game.Settings) m.Component {
+	tie := " " + t.RoundLimitHint()
+	switch s.Mode {
+	case game.ModeFreeThrow:
+		return h.P{Class: hintClass, Text: t.LimitFree()}
+	case game.ModeCricket:
+		return cricketHints(t.LimitStandard()+tie, t.LimitCut()+tie)
+	case game.ModeSegmentTraining:
+		return m.Fragment(h.P{Class: h.Classes(hintClass, "group-has-[input[value=shanghai]]/start:hidden"), Text: t.LimitTraining() + tie}, h.P{Class: h.Classes(hintClass, "hidden group-has-[input[value=shanghai]]/start:block"), Text: t.LimitShanghai() + tie})
+	default:
+		return h.P{Class: hintClass, Text: t.LimitX01() + tie}
+	}
 }

@@ -81,11 +81,6 @@ func (s Settings) Segments() []dartboard.Segment {
 	return segments
 }
 
-// Custom reports whether the advanced options should open on the start form.
-func (s Settings) Custom() bool {
-	return s.Start() != 1 || s.End() != 20 || s.Order != "" || s.Personal || s.AfterHits != 0 || s.Bull || !s.HasHitGoal()
-}
-
 func (s Settings) HasHitGoal() bool { return !s.AllTargets && !s.FinishSequence && !s.Shanghai }
 
 func (s Settings) WholeNumberTargets() bool { return s.Any || s.Shanghai }

@@ -39,7 +39,7 @@ func (textsDE) SoundOff() string     { return "🔇 Ton aus" }
 func (textsDE) SoundBlocked() string { return "🔈 Für Ton klicken" }
 
 func (textsDE) WithBull() string        { return " mit Bull" }
-func (textsDE) MultiplierSkips() string { return ", Doppel/Triple springen" }
+func (textsDE) MultiplierSkips() string { return ", Double/Triple springen" }
 func (textsDE) FirstToSets(sets, legs int) string {
 	return "First to " + strconv.Itoa(sets) + " Sets à " + strconv.Itoa(legs) + " " + plural(legs, "Leg", "Legs")
 }
@@ -348,7 +348,7 @@ func (textsDE) Target() string      { return "Ziel" }
 func (textsDE) HitRate() string     { return "Trefferquote" }
 
 func (textsDE) Multiplier() string  { return "Multiplikator" }
-func (textsDE) Double() string      { return "Doppel" }
+func (textsDE) Double() string      { return "Double" }
 func (textsDE) Dartboard() string   { return "Dartscheibe" }
 func (textsDE) Miss() string        { return "Daneben" }
 func (textsDE) Hit() string         { return "Treffer" }
@@ -442,13 +442,16 @@ func (textsDE) TournamentHint(min, max int) string {
 func (textsDE) LegsToWin() string   { return "Legs zum Sieg" }
 func (textsDE) SetsToWin() string   { return "Sets zum Sieg" }
 func (textsDE) MoreOptions() string { return "Weitere Optionen" }
-func (textsDE) LegsHint() string {
-	return "Wer auscheckt, gewinnt das Leg sofort; jedes Leg beginnt der Nächste. Mit Sets gilt das pro Set."
+func (textsDE) LegsHint(legs, sets int) string {
+	if sets == 1 && legs == 1 {
+		return "1 Leg, ohne Sets"
+	}
+	if sets == 1 {
+		return fmt.Sprintf("Wer zuerst %d %s gewinnt, gewinnt das Spiel.", legs, plural(legs, "Leg", "Legs"))
+	}
+	return fmt.Sprintf("Für ein Set brauchst du %d %s. Wer zuerst %d Sets gewinnt, gewinnt das Spiel.", legs, plural(legs, "Leg", "Legs"), sets)
 }
-func (textsDE) NoSets() string { return "Ohne Sets" }
-func (textsDE) SetsHint() string {
-	return "Wer die Legs eines Sets zuerst gewinnt, gewinnt das Set; jedes Set beginnt der Nächste."
-}
+func (textsDE) NoSets() string    { return "Ohne Sets" }
 func (textsDE) WhoStarts() string { return "Wer beginnt" }
 func (textsDE) BullOffOptionHint() string {
 	return "– wer am nächsten am Bull ist; mit Kamera auf den Millimeter"
@@ -466,7 +469,7 @@ func (textsDE) QuickMatchWaiting() string {
 func (textsDE) Strength() string    { return "Spielstärke" }
 func (textsDE) AboutMine() string   { return "Ungefähr wie meine" }
 func (textsDE) FilterBull() string  { return "Bull am Ende" }
-func (textsDE) FilterSkips() string { return "Doppel/Triple springen" }
+func (textsDE) FilterSkips() string { return "Double/Triple springen" }
 func (textsDE) TurnTime(seconds int) string {
 	switch {
 	case seconds == 60:
@@ -479,11 +482,9 @@ func (textsDE) TurnTime(seconds int) string {
 func (textsDE) TurnLimitHint(skips int) string {
 	return "Wer länger braucht, setzt aus; nach " + strconv.Itoa(skips) + " ausgesetzten Zügen in Folge ist man raus."
 }
-func (textsDE) RoundLimit() string {
-	return "Höchstens Runden pro Leg"
-}
+func (textsDE) RoundLimit() string { return "Rundenlimit" }
 func (textsDE) RoundLimitHint() string {
-	return "Nach der letzten Runde gewinnt, wer vorne liegt: bei X01 der niedrigste Rest, bei Around the Clock das weiteste Ziel, beim Segmenttraining die meisten Treffer, bei Cricket die meisten Punkte (bei Cut-Throat die wenigsten), dann die meisten Treffer. Liegen die Besten gleichauf, gewinnt, wer in der Runde später geworfen hat. Freies Werfen endet dort."
+	return "Bei Gleichstand gewinnt, wer in der Runde später geworfen hat."
 }
 func (textsDE) MaxRounds(n int) string {
 	return "Höchstens " + strconv.Itoa(n) + " Runden"
@@ -498,26 +499,28 @@ func (textsDE) NoFriendsBefore() string { return "Füge unter " }
 func (textsDE) NoFriendsAfter() string  { return " andere Accounts hinzu, um sie einzuladen." }
 func (textsDE) ManageFriends() string   { return "Verwalten" }
 func (textsDE) NoBoard() string         { return "ohne" }
-func (textsDE) X01Description() string  { return "Von 301, 501 oder 701 auf genau 0 runterspielen." }
+func (textsDE) X01Description() string {
+	return "Spiele von 301, 501 oder 701 Punkten auf genau null herunter."
+}
 func (textsDE) CricketDescription() string {
-	return "Schließe die 15 bis 20 (oder 10 bis 20) und das Bull mit je drei Marks und punkte dann auf alles, was deine Gegner noch nicht geschlossen haben."
+	return "Triff die Zahlen 15 bis 20 und das Bull jeweils dreimal. Weitere Treffer können Punkte bringen."
 }
 func (textsDE) FreeThrow() string { return "Freies Werfen" }
 func (textsDE) FreeThrowDescription() string {
-	return "Wirf, wohin du willst: keine Punkte, kein Sieger. Deine Darts landen in deiner Heatmap."
+	return "Wirf ohne Vorgaben und entdecke auf der Heatmap, wo deine Darts landen."
 }
 func (textsDE) CricketVariant() string { return "Variante" }
 func (textsDE) CricketVariantHint() string {
-	return "Standard: Du punktest auf Zahlen, die deine Gegner noch nicht geschlossen haben, und gewinnst mit allen geschlossenen Zahlen, wenn niemand mehr Punkte hat. Cut-Throat: Die Punkte gehen stattdessen an deine Gegner, und du gewinnst, wenn niemand weniger hat."
+	return "Du sammelst die Punkte. Du gewinnst, sobald du alle Ziele geschlossen hast und mindestens so viele Punkte hast wie jeder Gegner."
 }
 func (textsDE) CricketNumbers() string { return "Zahlen" }
 func (textsDE) CricketNumbersHint() string {
-	return "10–20 nimmt die Zahlen 10 bis 14 dazu, auch bekannt als Tactics."
+	return "Bei 10–20 kommen die Zahlen 10 bis 14 dazu. Das Bull gehört immer dazu."
 }
 func (textsDE) StartScore() string           { return "Startpunkte" }
 func (textsDE) CheckOutWith() string         { return "Auschecken mit" }
 func (textsDE) AnyDart() string              { return "beliebigem Dart" }
-func (textsDE) DoubleOrTriple() string       { return "Doppel oder Triple" }
+func (textsDE) DoubleOrTriple() string       { return "Double oder Triple" }
 func (textsDE) StartMode(mode string) string { return mode + " starten" }
 func (textsDE) Rules() string                { return "Regeln" }
 func (textsDE) ChooseMode() string           { return "Wähle zuerst einen Spielmodus." }
@@ -643,7 +646,7 @@ func (textsDE) LobbyHint() string {
 	return "Füge deine Spieler hinzu und lade Freunde ein, dann starte. Wer anfängt, wird beim Start ausgelost."
 }
 func (textsDE) FirstPlayerHint() string {
-	return "Wer zuerst in der Lobby sitzt; weitere Spieler und Freunde kommen dort dazu."
+	return "Nach dem Erstellen kannst du in der Lobby Gäste hinzufügen und Freunde einladen."
 }
 func (textsDE) StartsWhenFull() string {
 	return "Offen für Fremde: Es startet von selbst, sobald alle Plätze besetzt sind."
@@ -783,7 +786,7 @@ func (textsDE) ErrMatchNotStartable() string {
 func (textsDE) SegmentTraining() string { return "Segmenttraining" }
 
 func (textsDE) ShanghaiRules() string {
-	return "Alle werfen pro Runde auf dieselbe Zahl, in aufsteigender Reihenfolge. Nur diese Zahl bringt Punkte. Wer Single, Doppel und Triple in einer Aufnahme trifft, gewinnt das Leg sofort, egal in welcher Reihenfolge. Sonst gewinnt nach der letzten Runde die höchste Punktzahl."
+	return "Alle werfen pro Runde auf dieselbe Zahl, in aufsteigender Reihenfolge. Nur diese Zahl bringt Punkte. Wer Single, Double und Triple in einer Aufnahme trifft, gewinnt das Leg sofort, egal in welcher Reihenfolge. Sonst gewinnt nach der letzten Runde die höchste Punktzahl."
 }
 
 func (textsDE) ShanghaiRequirements() string {
@@ -791,11 +794,11 @@ func (textsDE) ShanghaiRequirements() string {
 }
 
 func (textsDE) TrainingPresets() string     { return "Trainingsvorlagen" }
-func (textsDE) TrainingDoublesOnly() string { return "Nur Doppel" }
+func (textsDE) TrainingDoublesOnly() string { return "Nur Double" }
 func (textsDE) TrainingTriplesOnly() string { return "Nur Triple" }
 
 func (textsDE) SegmentTrainingDescription() string {
-	return "Standardmäßig wird pro Runde ein gemeinsames Ziel ausgelost. Bei „Single“ zählen beide Einzelfelder, bei „Beliebig“ auch Double und Triple der ausgelosten Zahl. Ziele und Spielende kannst du unten anpassen."
+	return "Trainiere gezielt einzelne Felder oder spiele Around the Clock und Shanghai."
 }
 
 func (textsDE) AnyField() string { return "Beliebig" }
@@ -806,11 +809,11 @@ func (textsDE) Outer() string { return "Außen" }
 
 func (textsDE) TargetFields() string { return "Zielfelder · mindestens eins auswählen" }
 
-func (textsDE) HitsToWin() string { return "Treffer zum Leggewinn" }
+func (textsDE) HitsToWin() string { return "Benötigte Treffer" }
 
 func (textsDE) CustomTraining() string { return "Training anpassen" }
 
-func (textsDE) TrainingRange() string { return "Zahlen von / bis" }
+func (textsDE) TrainingRange() string { return "Zahlenbereich" }
 
 func (textsDE) TrainingStart() string { return "Kleinste Zahl" }
 
@@ -824,18 +827,16 @@ func (textsDE) TrainingUp() string { return "Aufsteigend" }
 
 func (textsDE) TrainingDown() string { return "Absteigend" }
 
-func (textsDE) TrainingPersonal() string { return "Eigene Ziele für jeden Spieler" }
+func (textsDE) TrainingPersonal() string { return "Jeder spielt sein eigenes Ziel" }
 
 func (textsDE) TrainingShared() string { return "Gemeinsames Ziel" }
 
-func (textsDE) TrainingChange() string {
-	return "Schritte pro Zielwechsel (0 = jede Runde)"
-}
+func (textsDE) TrainingChange() string { return "Wann wechselt das Ziel?" }
 
 func (textsDE) TrainingAll() string { return "Zum Sieg jedes Ziel mindestens einmal treffen" }
 
 func (textsDE) TrainingWinCondition() string   { return "So gewinnst du das Leg" }
-func (textsDE) TrainingFinishSequence() string { return "Ende der Reihenfolge erreichen" }
+func (textsDE) TrainingFinishSequence() string { return "Alle Ziele der Reihe nach abschließen" }
 func (textsDE) TrainingSequenceRequirements() string {
 	return "Für das Ende der Reihenfolge brauchst du aufsteigende, eigene Ziele für jeden Spieler und einen Schritt pro Zielwechsel."
 }
@@ -879,3 +880,59 @@ func (textsDE) TrainingGoalScoring() string {
 func (textsDE) TrainingGoalLimit(n int) string {
 	return fmt.Sprintf("Bei einem Ziel pro Runde entscheidet das Limit von %d Runden über das Leg. Wähle weniger Ziele oder wechsle nach Treffern, damit alle Ziele erreichbar sind.", n)
 }
+
+func (textsDE) CricketRules() string {
+	return "Drei Treffer schließen ein Ziel für dich. Single zählt einfach, Double doppelt und Triple dreifach. Das äußere Bull zählt einfach, das Bullseye doppelt. Solange mindestens ein Gegner das Ziel noch offen hat, bringt jeder weitere Treffer den Zahlenwert als Punkte (beim Bull 25)."
+}
+
+func (textsDE) CricketExample() string {
+	return "Beispiel für Standard: Mit Triple 20 schließt du die 20. Ein Double 20 danach bringt dir 40 Punkte, wenn ein Gegner die 20 noch offen hat."
+}
+
+func (textsDE) CutThroatHint() string {
+	return "Jeder Gegner, der das Ziel noch offen hat, bekommt die Punkte. Du gewinnst, sobald du alle Ziele geschlossen und die wenigsten Punkte hast. Gleichstand reicht."
+}
+
+func (textsDE) TrainingRules() string {
+	return "Bei „Single“ zählen beide Einzelfelder. Bei „Beliebig“ zählen auch Double und Triple der Zielzahl."
+}
+
+func (textsDE) TrainingDefault() string {
+	return "Jede Runde wird ein gemeinsames Ziel ausgelost. Wer zuerst 20 Treffer erzielt, gewinnt."
+}
+
+func (textsDE) TrainingClock() string {
+	return "Triff der Reihe nach die Zahlen 1 bis 20 und zum Schluss das Bull."
+}
+
+func (textsDE) CustomPreset() string { return "Benutzerdefiniert" }
+
+func (textsDE) SingleExample() string { return "Single Out: jedes Feld, z. B. Single 16 bei 16 Rest." }
+
+func (textsDE) DoubleExample() string {
+	return "Double Out: Beende das Leg mit einem Double, z. B. Double 8 bei 16 Rest. Auch das Bullseye zählt."
+}
+
+func (textsDE) MasterExample() string {
+	return "Master Out: Schließe mit Double oder Triple ab, z. B. Triple 6 bei 18 Rest."
+}
+
+func (textsDE) MatchLength() string { return "Spieldauer" }
+
+func (textsDE) LimitX01() string { return "Der niedrigste Rest gewinnt." }
+
+func (textsDE) LimitStandard() string {
+	return "Es zählen zuerst die meisten Punkte, dann die meisten Treffer."
+}
+
+func (textsDE) LimitCut() string {
+	return "Es zählen zuerst die wenigsten Punkte, dann die meisten Treffer."
+}
+
+func (textsDE) LimitTraining() string {
+	return "Wer dem gewählten Spielziel am nächsten ist, gewinnt."
+}
+
+func (textsDE) LimitShanghai() string { return "Die höchste Punktzahl gewinnt." }
+
+func (textsDE) LimitFree() string { return "Das Training endet ohne Sieger." }

@@ -462,13 +462,16 @@ func (textsEN) Sets() string        { return "Sets" }
 func (textsEN) LegsToWin() string   { return "Legs to win" }
 func (textsEN) SetsToWin() string   { return "Sets to win" }
 func (textsEN) MoreOptions() string { return "More options" }
-func (textsEN) LegsHint() string {
-	return "Whoever checks out wins the leg at once; each leg is started by the next player. With sets, this counts per set."
+func (textsEN) LegsHint(legs, sets int) string {
+	if sets == 1 && legs == 1 {
+		return "1 leg, no sets"
+	}
+	if sets == 1 {
+		return fmt.Sprintf("First to win %d %s wins the match.", legs, plural(legs, "leg", "legs"))
+	}
+	return fmt.Sprintf("Win %d %s to take a set. First to %d sets wins the match.", legs, plural(legs, "leg", "legs"), sets)
 }
-func (textsEN) NoSets() string { return "No sets" }
-func (textsEN) SetsHint() string {
-	return "Whoever wins the legs of a set first wins the set; each set is started by the next player."
-}
+func (textsEN) NoSets() string    { return "No sets" }
 func (textsEN) WhoStarts() string { return "Who starts" }
 func (textsEN) BullOffOptionHint() string {
 	return "– closest to the bull; with cameras to the millimetre"
@@ -499,11 +502,9 @@ func (textsEN) TurnTime(seconds int) string {
 func (textsEN) TurnLimitHint(skips int) string {
 	return "Whoever takes longer misses the turn, and after " + strconv.Itoa(skips) + " missed turns in a row they leave the game."
 }
-func (textsEN) RoundLimit() string {
-	return "Rounds per leg, at most"
-}
+func (textsEN) RoundLimit() string { return "Round limit" }
 func (textsEN) RoundLimitHint() string {
-	return "After the last round the player ahead wins the leg: in X01 the lowest rest, in Around the Clock the furthest target, in segment training the most hits, in Cricket the most points (in Cut-Throat the fewest), then the most marks. Of players who are level, the one who threw later in the round wins. Free throw ends there."
+	return "If still tied, the player who threw later in the round wins."
 }
 func (textsEN) MaxRounds(n int) string {
 	return "At most " + strconv.Itoa(n) + " rounds"
@@ -521,20 +522,20 @@ func (textsEN) Board() string           { return "Board" }
 func (textsEN) NoBoard() string         { return "none" }
 func (textsEN) X01Description() string  { return "Play down from 301, 501 or 701 to exactly 0." }
 func (textsEN) CricketDescription() string {
-	return "Close 15 to 20 (or 10 to 20) and the bull with three marks each, then score on what your opponents haven't closed."
+	return "Hit each number from 15 to 20 and the bull three times. Further hits can score points."
 }
 func (textsEN) FreeThrowDescription() string {
 	return "Throw wherever you like: no score, no winner. Your darts go into your heatmap."
 }
 func (textsEN) CricketVariant() string { return "Variant" }
 func (textsEN) CricketVariantHint() string {
-	return "Standard: you score on numbers your opponents haven't closed, and you win with all numbers closed if nobody has more points. Cut-Throat: the points go to your opponents instead, and you win if nobody has fewer."
+	return "You earn the points. Close all targets and have at least as many points as every opponent to win."
 }
 func (textsEN) CricketNumbers() string         { return "Numbers" }
 func (textsEN) CricketFifteenToTwenty() string { return "15–20" }
 func (textsEN) CricketTenToTwenty() string     { return "10–20" }
 func (textsEN) CricketNumbersHint() string {
-	return "10–20 adds the numbers 10 to 14, also known as Tactics."
+	return "10–20 also includes 10 through 14. Both ranges include the bull."
 }
 func (textsEN) StartScore() string           { return "Starting score" }
 func (textsEN) CheckOutWith() string         { return "Check out with" }
@@ -662,7 +663,7 @@ func (textsEN) LobbyHint() string {
 	return "Add your players and invite friends, then start. Who throws first is drawn at the start."
 }
 func (textsEN) FirstPlayerHint() string {
-	return "Who is in the lobby first; add more players and invite friends there."
+	return "Add guests and invite friends in the lobby after creating the game."
 }
 func (textsEN) StartsWhenFull() string {
 	return "Open for strangers: it starts by itself once every seat is taken."
@@ -820,7 +821,7 @@ func (textsEN) TrainingDoublesOnly() string { return "Doubles only" }
 func (textsEN) TrainingTriplesOnly() string { return "Triples only" }
 
 func (textsEN) SegmentTrainingDescription() string {
-	return "By default, everyone gets the same random target each round. Single counts either single field. Any field counts singles, doubles and triples of the chosen number. Customize the targets and how to win below."
+	return "Practise specific targets or play Around the Clock or Shanghai."
 }
 
 func (textsEN) AnyField() string { return "Any field" }
@@ -831,11 +832,11 @@ func (textsEN) Outer() string { return "Outer" }
 
 func (textsEN) TargetFields() string { return "Target fields · choose at least one" }
 
-func (textsEN) HitsToWin() string { return "Hits to win a leg" }
+func (textsEN) HitsToWin() string { return "Hits needed to win" }
 
 func (textsEN) CustomTraining() string { return "Customize training" }
 
-func (textsEN) TrainingRange() string { return "Numbers from / to" }
+func (textsEN) TrainingRange() string { return "Number range" }
 
 func (textsEN) TrainingStart() string { return "Lowest number" }
 
@@ -849,18 +850,16 @@ func (textsEN) TrainingUp() string { return "Ascending" }
 
 func (textsEN) TrainingDown() string { return "Descending" }
 
-func (textsEN) TrainingPersonal() string { return "Separate targets for each player" }
+func (textsEN) TrainingPersonal() string { return "Each player has their own target" }
 
 func (textsEN) TrainingShared() string { return "Shared target" }
 
-func (textsEN) TrainingChange() string {
-	return "Steps per target change (0 = each round)"
-}
+func (textsEN) TrainingChange() string { return "When does the target change?" }
 
 func (textsEN) TrainingAll() string { return "Win by hitting every target at least once" }
 
 func (textsEN) TrainingWinCondition() string   { return "How to win a leg" }
-func (textsEN) TrainingFinishSequence() string { return "Reach the end of the sequence" }
+func (textsEN) TrainingFinishSequence() string { return "Complete all targets in order" }
 func (textsEN) TrainingSequenceRequirements() string {
 	return "Reaching the end of the sequence requires ascending order, separate targets for each player, and one step per target change."
 }
@@ -902,3 +901,51 @@ func (textsEN) TrainingGoalScoring() string {
 func (textsEN) TrainingGoalLimit(n int) string {
 	return fmt.Sprintf("With one target per round, the leg will be decided at the limit of %d rounds. Choose fewer targets or change targets after hits to make it possible to hit them all.", n)
 }
+
+func (textsEN) CricketRules() string {
+	return "Three hits close a target for you. Singles count once, doubles twice and triples three times. The outer bull counts once, the bullseye twice. Extra hits score the target value (25 for bull) while at least one opponent still has it open."
+}
+
+func (textsEN) CricketExample() string {
+	return "In Standard, a triple 20 closes the 20. A double 20 then earns you 40 points if an opponent still has it open."
+}
+
+func (textsEN) CutThroatHint() string {
+	return "Each opponent who still has the target open gets the points. Close all targets and have the lowest score to win. A tie is enough."
+}
+
+func (textsEN) TrainingRules() string {
+	return "Single includes both single areas. Any field also accepts doubles and triples of the target number."
+}
+
+func (textsEN) TrainingDefault() string {
+	return "Everyone aims at the same random target each round. First to 20 hits wins."
+}
+
+func (textsEN) TrainingClock() string { return "Hit 1 to 20 in order, then finish on the bull." }
+
+func (textsEN) CustomPreset() string { return "Custom" }
+
+func (textsEN) SingleExample() string { return "Single Out: any finish, e.g. single 16 with 16 left." }
+
+func (textsEN) DoubleExample() string {
+	return "Double Out: finish on a double, e.g. double 8 with 16 left. Bullseye also counts."
+}
+
+func (textsEN) MasterExample() string {
+	return "Master Out: finish on a double or triple, e.g. triple 6 with 18 left."
+}
+
+func (textsEN) MatchLength() string { return "Match length" }
+
+func (textsEN) LimitX01() string { return "The lowest remaining score wins." }
+
+func (textsEN) LimitStandard() string { return "Most points wins, then most marks." }
+
+func (textsEN) LimitCut() string { return "Fewest points wins, then most marks." }
+
+func (textsEN) LimitTraining() string { return "Whoever is closest to the selected goal wins." }
+
+func (textsEN) LimitShanghai() string { return "Highest score wins." }
+
+func (textsEN) LimitFree() string { return "Practice ends without a winner." }

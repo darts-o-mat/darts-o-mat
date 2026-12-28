@@ -11,7 +11,7 @@ import (
 // sameAsEnglish lists texts intentionally identical to English in each language.
 var sameAsEnglish = map[i18n.Lang][]string{
 	i18n.German: {
-		"NavBoards", "AroundTheClock", "Cricket", "CricketStandard", "CricketCutThroat", "CricketFifteenToTwenty", "CricketTenToTwenty", "FormMPR", "MPR", "Marks", "SetN", "LegN", "Checkout", "Single", "Triple", "Bull", "Bullseye", "Darts",
+		"Double", "NavBoards", "AroundTheClock", "Cricket", "CricketStandard", "CricketCutThroat", "CricketFifteenToTwenty", "CricketTenToTwenty", "FormMPR", "MPR", "Marks", "SetN", "LegN", "Checkout", "Single", "Triple", "Bull", "Bullseye", "Darts",
 		"Board", "ColorName", "Difference", "Finish", "Legs", "Name", "Server", "Sets", "ProjectPage", "AdminTitle", "AdminsTitle", "AccountsTitle", "AdminBadge",
 		"PresenceOnline", "PresenceOffline", "DisciplineStandard", "Bot", "Shanghai", "Live",
 	},

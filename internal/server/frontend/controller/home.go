@@ -43,7 +43,10 @@ func (c *Controller) renderHome(w http.ResponseWriter, r *http.Request, status i
 			return
 		}
 	}
+	m.CustomTraining = preset == "custom" || submitted != nil
 	switch preset {
+	case "segment":
+		m.Settings.Rules = service.DefaultSettings(mode).Rules
 	case "around-the-clock":
 		rules := segmenttraining.ClockSettings()
 		m.Settings.Rules = &rules
@@ -339,4 +342,13 @@ func (c *Controller) trainingGoal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	render(w, r, http.StatusOK, view.TrainingPreview(*rules, g.Settings.WithDefaults().RoundLimit))
+}
+
+func (c *Controller) settingsSummary(w http.ResponseWriter, r *http.Request) {
+	g, err := gameFromForm(r)
+	if err != nil {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	render(w, r, http.StatusOK, view.SettingsSummary(g.Settings.WithDefaults(), r.FormValue("section")))
 }

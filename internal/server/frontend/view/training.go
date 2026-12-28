@@ -4,24 +4,70 @@ import (
 	"context"
 	"strconv"
 
+	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
+	"github.com/sj14/darts-o-mat/internal/server/service"
 	m "github.com/sj14/htmlements"
 	h "github.com/sj14/htmlements/html"
 	"github.com/sj14/htmlements/htmx"
 )
 
-func trainingPresetLink(preset, label string) h.A {
-	link := modeLink("/?mode=segment_training&preset=" + preset)
-	link.Class = h.Classes(btnSecondary, btnSmall)
-	link.Text = label
-	return link
+func standardTraining(r segmenttraining.Settings) bool {
+	defaults := rulesOf[segmenttraining.Settings](service.DefaultSettings(game.ModeSegmentTraining))
+	r.First, r.Last = r.Start(), r.End()
+	defaults.First, defaults.Last = defaults.Start(), defaults.End()
+	return r == defaults
 }
 
-func trainingRules(t Texts, r segmenttraining.Settings, roundLimit int) m.Component {
+func trainingForm(t Texts, model HomeModel) m.Component {
+	r := rulesOf[segmenttraining.Settings](model.Settings)
+	selected := "custom"
+	switch {
+	case r.Shanghai:
+		selected = "shanghai"
+	case r.IsClock():
+		selected = "around-the-clock"
+	case standardTraining(r):
+		selected = "segment"
+	}
+	if model.CustomTraining {
+		selected = "custom"
+	}
+	preset := func(key, label string) h.A {
+		link := modeLink("/?mode=segment_training&preset="+key, "#training")
+		// Only replace the training rules; keep the rest of the form intact.
+		link.Class = h.Classes(btnSecondary, btnSmall)
+		if key == selected {
+			link.Class = h.Classes(btnPrimary, btnSmall)
+			link.Aria = &h.Aria{Current: "true"}
+		}
+		link.Text = label
+		return link
+	}
+	help := ruleHelp(t, t.TrainingRules(), t.TrainingHint())
+	if r.Shanghai {
+		help = ruleHelp(t, t.ShanghaiRules())
+	}
+	return h.Div{ID: "training", Class: "flex flex-col gap-4"}.With(
+		fieldset(t.TrainingPresets(), chips(
+			preset("segment", t.SegmentTraining()),
+			preset("around-the-clock", t.AroundTheClock()),
+			preset("shanghai", t.Shanghai()),
+			preset("custom", t.CustomPreset()),
+		)),
+		h.Div{Ext: htmx.Attrs{Get: "/training/goal", Trigger: "change from:closest form, load", Include: "closest form", Sync: "this:replace"}, Aria: &h.Aria{Live: "polite"}}.With(TrainingGoal(r, model.Settings.WithDefaults().RoundLimit)),
+		help,
+		h.Details{Open: selected == "custom", Class: "rounded-xl bg-white/5 p-4"}.With(
+			h.Summary{Class: "cursor-pointer font-semibold", Text: t.CustomTraining()},
+			h.Div{Class: "mt-4 flex flex-col gap-4"}.With(trainingRules(t, r)),
+		),
+	)
+}
+
+func trainingRules(t Texts, r segmenttraining.Settings) m.Component {
 	if r.Shanghai {
 		return m.Fragment(
 			h.Input{Type: h.InputHidden, Name: "hits", Value: new("shanghai")},
-			fieldset(t.Shanghai(), h.P{Class: hintClass, Text: t.ShanghaiRules()}),
 			trainingRange(t, r),
 		)
 	}
@@ -46,13 +92,9 @@ func trainingRules(t Texts, r segmenttraining.Settings, roundLimit int) m.Compon
 				choice("hits", "all", t.TrainingAll(), r.AllTargets),
 				choice("hits", "sequence", t.TrainingFinishSequence(), r.FinishSequence),
 			),
-			h.P{Class: hintClass, Text: t.TrainingSequenceRequirements()},
+			h.P{Class: h.Classes(hintClass, "hidden group-has-[input[value=sequence]:checked]/start:block"), Text: t.TrainingSequenceRequirements()},
 		),
 		trainingOptions(t, r),
-		h.Div{
-			Ext:  htmx.Attrs{Get: "/training/goal", Trigger: "change from:closest form", Include: "closest form", Sync: "this:replace"},
-			Aria: &h.Aria{Live: "polite"},
-		}.With(TrainingGoal(r, roundLimit)),
 	)
 }
 
@@ -69,27 +111,26 @@ func trainingRange(t Texts, r segmenttraining.Settings) h.Fieldset {
 	))
 }
 
-func trainingOptions(t Texts, r segmenttraining.Settings) h.Details {
-	return h.Details{Open: r.Custom(), Class: "rounded-xl bg-white/5 p-4"}.With(
-		h.Summary{Class: "cursor-pointer font-semibold", Text: t.CustomTraining()},
-		h.Div{Class: "mt-4 flex flex-col gap-4"}.With(
-			h.P{Class: "text-sm text-white/70", Text: t.TrainingHint()},
-			trainingRange(t, r),
-			fieldset(t.TrainingOrder(), chips(m.For(trainingOrders(t, ""), func(o filterOption) h.Label {
-				return choice("order", o.Value, o.Label, r.Order == o.Value)
-			}))),
-			checkboxLabel("training-personal", "personal", "on", r.Personal, h.Text(t.TrainingPersonal())),
-			h.Label{Class: "flex flex-wrap items-center justify-between gap-2", Text: t.TrainingChange()}.With(
-				h.Input{
-					Type: h.InputNumber, Name: "after_hits", Min: "0", Max: strconv.Itoa(segmenttraining.MaxHits),
-					Required: true, Value: new(strconv.Itoa(r.AfterHits)), Class: h.Classes(inputClass, "w-24!"),
-				},
-			),
-			h.Div{}.With(
-				checkboxLabel("training-skips", "multiplier_skips", "on", r.MultiplierSkips, h.Text(t.FilterSkips())),
-				h.Div{ID: "training-skips-hint", Aria: &h.Aria{Live: "polite"}}.With(trainingSkipsHint(t, r)),
-				m.If(r.CanSkip(), h.Noscript{}.With(h.P{Class: hintClass, Text: t.TrainingSkipsUnavailable()})),
-			),
+func trainingChangeChoice(t Texts, selected int) h.Select {
+	options := make([]m.Component, segmenttraining.MaxHits+1)
+	for steps := range options {
+		options[steps] = h.Option{Value: new(strconv.Itoa(steps)), Selected: steps == selected, Text: trainingChangeLabel(t, steps)}
+	}
+	return h.Select{Name: "after_hits", Class: inputClass, Aria: &h.Aria{Label: t.TrainingChange()}}.With(options...)
+}
+
+func trainingOptions(t Texts, r segmenttraining.Settings) m.Component {
+	return m.Fragment(
+		trainingRange(t, r),
+		fieldset(t.TrainingOrder(), chips(m.For(trainingOrders(t, ""), func(o filterOption) h.Label {
+			return choice("order", o.Value, o.Label, r.Order == o.Value)
+		}))),
+		checkboxLabel("training-personal", "personal", "on", r.Personal, h.Text(t.TrainingPersonal())),
+		fieldset(t.TrainingChange(), trainingChangeChoice(t, r.AfterHits)),
+		h.Div{}.With(
+			checkboxLabel("training-skips", "multiplier_skips", "on", r.MultiplierSkips, h.Text(t.FilterSkips())),
+			h.Div{ID: "training-skips-hint", Aria: &h.Aria{Live: "polite"}}.With(trainingSkipsHint(t, r)),
+			m.If(r.CanSkip(), h.Noscript{}.With(h.P{Class: hintClass, Text: t.TrainingSkipsUnavailable()})),
 		),
 	)
 }
@@ -97,6 +138,9 @@ func trainingOptions(t Texts, r segmenttraining.Settings) h.Details {
 // TrainingPreview updates the goal and the skip hint without resetting the form controls.
 func TrainingPreview(r segmenttraining.Settings, roundLimit int) m.Component {
 	return m.WithContext(func(ctx context.Context) m.Component {
+		if r.Shanghai {
+			return TrainingGoal(r, roundLimit)
+		}
 		return m.Fragment(
 			TrainingGoal(r, roundLimit),
 			h.Div{ID: "training-skips-hint", Ext: htmx.Attrs{SwapOOB: "innerHTML"}}.With(trainingSkipsHint(T(ctx), r)),
@@ -116,14 +160,24 @@ func trainingSkipsHint(t Texts, r segmenttraining.Settings) h.P {
 func TrainingGoal(r segmenttraining.Settings, roundLimit int) m.Component {
 	return m.WithContext(func(ctx context.Context) m.Component {
 		t := T(ctx)
-		if r.FinishSequence && r.Bull && r.Validate() == nil {
-			return h.P{Class: hintClass, Text: t.TrainingBullFinish()}
-		}
-		if !r.AllTargets || r.Validate() != nil {
+		if r.Validate() != nil {
 			return m.Fragment()
 		}
+		text := trainingDetails(t, &r)
+		switch {
+		case standardTraining(r):
+			text = t.TrainingDefault()
+		case r.IsClock() && r.Bull && !r.MultiplierSkips:
+			text = t.TrainingClock()
+		case r.Shanghai:
+			text = t.Shanghai() + " · " + text + " · " + t.LimitShanghai()
+		}
+		summary := h.P{Class: "text-sm text-white/80", Text: text}
+		if !r.AllTargets {
+			return m.Fragment(summary, m.If(r.FinishSequence && r.Bull && r.MultiplierSkips, h.P{Class: hintClass, Text: t.TrainingBullFinish()}))
+		}
 		count := r.Goal()
-		return m.Fragment(
+		return m.Fragment(summary,
 			h.P{Class: "font-semibold", Text: t.TrainingGoalCount(count)},
 			h.P{Class: "text-sm text-white/70", Text: t.TrainingGoalScoring()},
 			m.If(r.AfterHits == 0 && count > roundLimit, h.P{Class: "mt-2 text-sm text-amber-300", Text: t.TrainingGoalLimit(roundLimit)}),

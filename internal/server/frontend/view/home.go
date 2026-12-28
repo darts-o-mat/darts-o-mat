@@ -14,6 +14,7 @@ import (
 )
 
 type HomeModel struct {
+	CustomTraining        bool
 	Account               account.Account
 	Players               []player.Player // the account's own player followed by its guests
 	Boards                []service.BoardView

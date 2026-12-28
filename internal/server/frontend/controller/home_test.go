@@ -77,9 +77,9 @@ func TestTrainingClockPreset(t *testing.T) {
 	for _, tc := range []struct {
 		language, path, goal string
 	}{
-		{"en", "/?mode=segment_training&preset=around-the-clock", "Reach the end of the sequence"},
-		{"de", "/?mode=segment_training&preset=around-the-clock", "Ende der Reihenfolge erreichen"},
-		{"fr", "/?mode=segment_training&preset=around-the-clock", "Atteindre la fin de la séquence"},
+		{"en", "/?mode=segment_training&preset=around-the-clock", "Complete all targets in order"},
+		{"de", "/?mode=segment_training&preset=around-the-clock", "Alle Ziele der Reihe nach abschließen"},
+		{"fr", "/?mode=segment_training&preset=around-the-clock", "Terminer toutes les cibles dans l’ordre"},
 	} {
 		t.Run(tc.language, func(t *testing.T) {
 			t.Parallel()
@@ -95,7 +95,7 @@ func TestTrainingClockPreset(t *testing.T) {
 				`name="bull" value="on" checked`,
 				`name="order" value="ascending" checked`,
 				`name="personal" value="on" checked`,
-				`name="after_hits" value="1" required min="0" max="100"`,
+				`value="1" selected>`,
 				`name="hits" value="sequence" checked`,
 			} {
 				if preset.Code != http.StatusOK || !strings.Contains(preset.Body.String(), input) {
@@ -245,7 +245,7 @@ func TestTrainingRulesAcrossPages(t *testing.T) {
 			}
 
 			home := "/?mode=segment_training"
-			check(site.do("GET", home, nil), http.StatusOK, tc.random, `name="after_hits" value="0" required min="0" max="100"`)
+			check(site.do("GET", home, nil), http.StatusOK, tc.random, `value="0" selected>`+tc.eachRound)
 			check(site.do("GET", "/lobbies?mode=segment_training&order=random&after_hits=round", nil), http.StatusOK,
 				`value="random" selected>`+tc.random, `value="round" selected>`+tc.eachRound)
 			check(site.do("GET", "/lobbies?mode=segment_training&order=ascending&after_hits=1", nil), http.StatusOK,
@@ -272,7 +272,7 @@ func TestTrainingRulesAcrossPages(t *testing.T) {
 			}
 			check(site.do("GET", path, nil), http.StatusOK, tc.ascending, tc.afterStep)
 			check(site.do("GET", home, nil), http.StatusOK, `name="order" value="ascending" checked`,
-				`name="after_hits" value="1" required min="0" max="100"`, `id="training-skips"`, `name="multiplier_skips" value="on" checked`)
+				`value="1" selected>`, `id="training-skips"`, `name="multiplier_skips" value="on" checked`)
 			check(site.do("POST", path+"/start", nil), http.StatusSeeOther)
 			check(site.do("GET", path+"/keypad", nil), http.StatusOK, tc.skipHint, "T1")
 
@@ -312,5 +312,21 @@ func TestTrainingRulesAcrossPages(t *testing.T) {
 				t.Fatalf("restored settings = %+v; want %+v", settings.Rules, v.Game.Rules)
 			}
 		})
+	}
+}
+
+func TestStartFormSummaries(t *testing.T) {
+	t.Parallel()
+	site := newBotSite(t)
+	for _, tc := range []struct{ query, want string }{
+		{"section=length&legs=1&sets=1", "1 leg, no sets"},
+		{"section=length&legs=3&sets=1", "First to win 3 legs"},
+		{"section=length&legs=1&sets=2", "Win 1 leg to take a set"},
+		{"section=options&round_limit=15&turn_seconds=60", "At most 15 rounds · 1 minute"},
+	} {
+		w := site.do(http.MethodGet, "/games/summary?"+tc.query, nil)
+		if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), tc.want) {
+			t.Errorf("%s: %d %q, want %q", tc.query, w.Code, w.Body.String(), tc.want)
+		}
 	}
 }

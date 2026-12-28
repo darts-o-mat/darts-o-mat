@@ -430,13 +430,16 @@ func (textsFR) Legs() string        { return "Manches" }
 func (textsFR) LegsToWin() string   { return "Manches à gagner" }
 func (textsFR) SetsToWin() string   { return "Sets à gagner" }
 func (textsFR) MoreOptions() string { return "Plus d’options" }
-func (textsFR) LegsHint() string {
-	return "Le premier à finir gagne immédiatement la manche. Chaque manche est commencée par le joueur suivant. Avec des sets, ce nombre s’applique à chaque set."
+func (textsFR) LegsHint(legs, sets int) string {
+	if sets == 1 && legs == 1 {
+		return "1 manche, sans sets"
+	}
+	if sets == 1 {
+		return fmt.Sprintf("Le premier à remporter %d %s gagne la partie.", legs, plural(legs, "manche", "manches"))
+	}
+	return fmt.Sprintf("Il faut %d %s pour gagner un set. Le premier à %d sets gagne la partie.", legs, plural(legs, "manche", "manches"), sets)
 }
-func (textsFR) NoSets() string { return "Sans sets" }
-func (textsFR) SetsHint() string {
-	return "Le premier à gagner les manches d’un set remporte le set. Chaque set est commencé par le joueur suivant."
-}
+func (textsFR) NoSets() string    { return "Sans sets" }
 func (textsFR) WhoStarts() string { return "Qui commence" }
 func (textsFR) BullOffOptionHint() string {
 	return "– le plus proche du bull ; au millimètre avec les caméras"
@@ -465,9 +468,9 @@ func (textsFR) TurnTime(seconds int) string {
 func (textsFR) TurnLimitHint(skips int) string {
 	return "Un joueur qui dépasse le temps perd sa volée. Après " + strconv.Itoa(skips) + " volées manquées de suite, il quitte la partie."
 }
-func (textsFR) RoundLimit() string { return "Tours par manche, au maximum" }
+func (textsFR) RoundLimit() string { return "Limite de tours" }
 func (textsFR) RoundLimitHint() string {
-	return "Après le dernier tour, le joueur en tête gagne la manche : le plus petit reste en X01, l’objectif le plus avancé au tour de l’horloge, le plus de réussites en entraînement par secteurs, le plus de points au Cricket (le moins en Cut-Throat), puis le plus de marques. En cas d’égalité, le dernier à avoir lancé dans le tour gagne. Le lancer libre s’arrête à cette limite."
+	return "En cas d’égalité persistante, le dernier à avoir joué parmi les ex æquo gagne."
 }
 func (textsFR) MaxRounds(n int) string {
 	return "Au maximum " + strconv.Itoa(n) + " " + pluralFR(n, "tour", "tours")
@@ -487,18 +490,18 @@ func (textsFR) X01Description() string {
 	return "Partez de 301, 501 ou 701 et descendez exactement à 0."
 }
 func (textsFR) CricketDescription() string {
-	return "Fermez les numéros de 15 à 20 (ou de 10 à 20) et le bull avec trois marques chacun, puis marquez des points sur ceux que vos adversaires n’ont pas fermés."
+	return "Touche trois fois chaque nombre de 15 à 20 et le bull. Les touches suivantes peuvent rapporter des points."
 }
 func (textsFR) FreeThrowDescription() string {
 	return "Lancez où vous voulez : sans score ni vainqueur. Vos fléchettes alimentent votre carte des impacts."
 }
 func (textsFR) CricketVariant() string { return "Variante" }
 func (textsFR) CricketVariantHint() string {
-	return "Standard : marquez sur les numéros que vos adversaires n’ont pas fermés. Vous gagnez une fois tous vos numéros fermés si personne n’a plus de points. Cut-Throat : les points vont à vos adversaires et vous gagnez si personne n’en a moins."
+	return "Tu marques les points. Pour gagner, ferme toutes les cibles et marque au moins autant de points que chacun de tes adversaires."
 }
 func (textsFR) CricketNumbers() string { return "Numéros" }
 func (textsFR) CricketNumbersHint() string {
-	return "10–20 ajoute les numéros de 10 à 14. Cette variante est aussi appelée Tactics."
+	return "La variante 10–20 ajoute les nombres de 10 à 14. Le bull compte dans les deux cas."
 }
 func (textsFR) StartScore() string           { return "Score de départ" }
 func (textsFR) CheckOutWith() string         { return "Finir avec" }
@@ -624,7 +627,7 @@ func (textsFR) LobbyHint() string {
 	return "Ajoutez vos joueurs et invitez des amis, puis démarrez. L’ordre de lancer est tiré au sort au démarrage."
 }
 func (textsFR) FirstPlayerHint() string {
-	return "Le premier joueur du salon. Vous pourrez y ajouter d’autres joueurs et inviter des amis."
+	return "Après la création de la partie, ajoute des invités et invite tes amis dans le salon."
 }
 func (textsFR) StartsWhenFull() string {
 	return "Ouvert aux inconnus : le jeu démarre dès que toutes les places sont prises."
@@ -770,29 +773,27 @@ func (textsFR) TrainingPresets() string     { return "Entraînements prédéfini
 func (textsFR) TrainingDoublesOnly() string { return "Doubles uniquement" }
 func (textsFR) TrainingTriplesOnly() string { return "Triples uniquement" }
 func (textsFR) SegmentTrainingDescription() string {
-	return "Par défaut, tous les joueurs ont le même objectif aléatoire à chaque tour. Simple accepte les deux zones simples. Tout secteur accepte les simples, doubles et triples du numéro choisi. Personnalisez les objectifs et la condition de victoire ci-dessous."
+	return "Entraîne-toi sur des zones précises ou joue à Around the Clock ou à Shanghai."
 }
-func (textsFR) AnyField() string         { return "Tout secteur" }
-func (textsFR) Inner() string            { return "Intérieur" }
-func (textsFR) Outer() string            { return "Extérieur" }
-func (textsFR) TargetFields() string     { return "Secteurs visés · choisissez-en au moins un" }
-func (textsFR) HitsToWin() string        { return "Réussites pour gagner une manche" }
-func (textsFR) CustomTraining() string   { return "Personnaliser l’entraînement" }
-func (textsFR) TrainingRange() string    { return "Numéros de / à" }
-func (textsFR) TrainingStart() string    { return "Plus petit numéro" }
-func (textsFR) TrainingEnd() string      { return "Plus grand numéro" }
-func (textsFR) TrainingOrder() string    { return "Ordre des objectifs" }
-func (textsFR) TrainingRandom() string   { return "Aléatoire" }
-func (textsFR) TrainingUp() string       { return "Croissant" }
-func (textsFR) TrainingDown() string     { return "Décroissant" }
-func (textsFR) TrainingPersonal() string { return "Objectifs propres à chaque joueur" }
-func (textsFR) TrainingShared() string   { return "Objectif commun" }
-func (textsFR) TrainingChange() string {
-	return "Étapes avant de changer d’objectif (0 = à chaque tour)"
-}
+func (textsFR) AnyField() string               { return "Tout secteur" }
+func (textsFR) Inner() string                  { return "Intérieur" }
+func (textsFR) Outer() string                  { return "Extérieur" }
+func (textsFR) TargetFields() string           { return "Secteurs visés · choisissez-en au moins un" }
+func (textsFR) HitsToWin() string              { return "Touches nécessaires pour gagner" }
+func (textsFR) CustomTraining() string         { return "Personnaliser l’entraînement" }
+func (textsFR) TrainingRange() string          { return "Plage de nombres" }
+func (textsFR) TrainingStart() string          { return "Plus petit numéro" }
+func (textsFR) TrainingEnd() string            { return "Plus grand numéro" }
+func (textsFR) TrainingOrder() string          { return "Ordre des objectifs" }
+func (textsFR) TrainingRandom() string         { return "Aléatoire" }
+func (textsFR) TrainingUp() string             { return "Croissant" }
+func (textsFR) TrainingDown() string           { return "Décroissant" }
+func (textsFR) TrainingPersonal() string       { return "Chaque joueur a sa propre cible" }
+func (textsFR) TrainingShared() string         { return "Objectif commun" }
+func (textsFR) TrainingChange() string         { return "Quand changer de cible ?" }
 func (textsFR) TrainingAll() string            { return "Gagner en touchant chaque objectif au moins une fois" }
 func (textsFR) TrainingWinCondition() string   { return "Comment gagner une manche" }
-func (textsFR) TrainingFinishSequence() string { return "Atteindre la fin de la séquence" }
+func (textsFR) TrainingFinishSequence() string { return "Terminer toutes les cibles dans l’ordre" }
 func (textsFR) TrainingSequenceRequirements() string {
 	return "Atteindre la fin de la séquence exige l’ordre croissant, des objectifs propres à chaque joueur et une étape par changement d’objectif."
 }
@@ -828,3 +829,57 @@ func (textsFR) TrainingGoalScoring() string {
 func (textsFR) TrainingGoalLimit(n int) string {
 	return fmt.Sprintf("Avec un objectif par tour, la manche sera départagée à la limite de %d tours. Choisissez moins d’objectifs ou un changement après des réussites pour pouvoir tous les toucher.", n)
 }
+
+func (textsFR) CricketRules() string {
+	return "Trois touches ferment une cible pour toi. Un simple vaut une touche, un double deux et un triple trois. Le bull extérieur vaut une touche et le centre deux. Tant qu’un adversaire a encore la cible ouverte, chaque touche supplémentaire rapporte la valeur de la cible (25 pour le bull)."
+}
+
+func (textsFR) CricketExample() string {
+	return "En mode standard, un triple 20 ferme le 20. Un double 20 te rapporte ensuite 40 points si un adversaire a encore le 20 ouvert."
+}
+
+func (textsFR) CutThroatHint() string {
+	return "Chaque adversaire qui a encore la cible ouverte reçoit les points. Ferme toutes les cibles avec le moins de points pour gagner. Une égalité suffit."
+}
+
+func (textsFR) TrainingRules() string {
+	return "« Simple » accepte les deux zones simples. « Tout secteur » accepte aussi le double et le triple du nombre visé."
+}
+
+func (textsFR) TrainingDefault() string {
+	return "À chaque tour, une cible est tirée au sort pour tous. Le premier à réussir 20 touches gagne."
+}
+
+func (textsFR) TrainingClock() string {
+	return "Touche les nombres de 1 à 20 dans l’ordre, puis termine par le bull."
+}
+
+func (textsFR) CustomPreset() string { return "Sur mesure" }
+
+func (textsFR) SingleExample() string {
+	return "Single Out : toute zone, par exemple simple 16 pour finir à 16."
+}
+
+func (textsFR) DoubleExample() string {
+	return "Double Out : termine par un double, par exemple double 8 pour finir à 16. Le centre du bull compte aussi."
+}
+
+func (textsFR) MasterExample() string {
+	return "Master Out : termine par un double ou un triple, par exemple triple 6 pour finir à 18."
+}
+
+func (textsFR) MatchLength() string { return "Durée de la partie" }
+
+func (textsFR) LimitX01() string { return "Le plus petit reste gagne." }
+
+func (textsFR) LimitStandard() string { return "Le plus de points gagne, puis le plus de marques." }
+
+func (textsFR) LimitCut() string { return "Le moins de points gagne, puis le plus de marques." }
+
+func (textsFR) LimitTraining() string {
+	return "Le joueur le plus proche de l’objectif choisi gagne."
+}
+
+func (textsFR) LimitShanghai() string { return "Le meilleur score gagne." }
+
+func (textsFR) LimitFree() string { return "La séance se termine sans vainqueur." }

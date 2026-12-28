@@ -322,9 +322,8 @@ type Texts interface {
 	LegsToWin() string
 	SetsToWin() string
 	MoreOptions() string
-	LegsHint() string
+	LegsHint(legs, sets int) string
 	NoSets() string
-	SetsHint() string
 	WhoStarts() string
 	BullOffOptionHint() string
 	TurnLimit() string
@@ -396,6 +395,23 @@ type Texts interface {
 	TrainingEachRound() string
 	TrainingCleared() string
 	TrainingSwitch() string
+	CricketRules() string
+	CricketExample() string
+	CutThroatHint() string
+	TrainingRules() string
+	TrainingDefault() string
+	TrainingClock() string
+	CustomPreset() string
+	SingleExample() string
+	DoubleExample() string
+	MasterExample() string
+	MatchLength() string
+	LimitX01() string
+	LimitStandard() string
+	LimitCut() string
+	LimitTraining() string
+	LimitShanghai() string
+	LimitFree() string
 	CricketDescription() string
 	FreeThrowDescription() string
 	CricketVariant() string
