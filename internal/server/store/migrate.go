@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"io/fs"
+	"path"
 
 	"github.com/skudra-go/ant"
 	"github.com/skudra-go/ant/dialect/postgres"
@@ -59,7 +60,7 @@ func migrateSchema(ctx context.Context, db *database) error {
 
 // MigrationCLI runs Ant's developer commands with the same models as the store.
 // Run it from the repository root to use the writable migration directories.
-func MigrationCLI(engine string) {
+func MigrationCLI(engine, folder string) {
 	d := sqlite.Dialect
 	if engine == "postgres" {
 		d = postgres.Dialect
@@ -67,5 +68,8 @@ func MigrationCLI(engine string) {
 	migrate.Main[database](d, migrate.Config{
 		Dir:        "internal/server/store/migrations",
 		PerDialect: true,
+		Name: func(n migrate.Next) string {
+			return path.Join(folder, migrate.DefaultName(n))
+		},
 	})
 }

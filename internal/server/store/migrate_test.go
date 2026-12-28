@@ -5,6 +5,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"io/fs"
+	"path"
 	"slices"
 	"strings"
 	"testing"
@@ -24,6 +26,22 @@ import (
 )
 
 const clockTraining = "20261217000004"
+
+// The release folders must preserve the order of the numbered SQL files.
+func TestMigrationOrder(t *testing.T) {
+	t.Parallel()
+	for _, engine := range []string{"sqlite", "postgres"} {
+		files, err := fs.Glob(migrationFiles, "migrations/"+engine+"/versions/*/*.up.sql")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := 1; i < len(files); i++ {
+			if path.Base(files[i]) < path.Base(files[i-1]) {
+				t.Errorf("%s would run before %s", files[i-1], files[i])
+			}
+		}
+	}
+}
 
 func TestClockTrainingUpgrade(t *testing.T) {
 	t.Parallel()
@@ -251,7 +269,7 @@ func TestUpgradeFromBun(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer pool.Close()
-			initial, err := migrationFiles.ReadFile("migrations/" + engine + "/versions/20261022000000_initial.up.sql")
+			initial, err := migrationFiles.ReadFile("migrations/" + engine + "/versions/001-since-v0.0.1/20261022000000_initial.up.sql")
 			if err != nil {
 				t.Fatal(err)
 			}
