@@ -116,12 +116,12 @@ func gameHistory(ctx context.Context, v service.GameView, end, size int, preserv
 	if !preserve {
 		return history.With(panel)
 	}
-	// A board swap keeps an older page in place. Only show the fresh
-	// history if there was no archive to preserve. Explicit navigation
+	// A board swap keeps an older page in place. Hide the live table only
+	// when the archive contains a table, ignoring stray text. Explicit navigation
 	// replaces #history without this placeholder, releasing the archive.
 	return history.With(
 		h.Div{ID: "history-archive", Class: "peer", Ext: htmx.Attrs{Preserve: "true"}},
-		h.Div{Class: "hidden peer-empty:block"}.With(panel),
+		h.Div{Class: "peer-has-[table]:hidden"}.With(panel),
 	)
 }
 
