@@ -70,7 +70,6 @@ var (
 	tournamentPlayerCols = ant.Fields[tournamentPlayerRow]()
 	dartCols             = ant.Fields[dartRow]()
 	pageCols             = ant.Fields[pageRow]()
-	siteSettingsCols     = ant.Fields[siteSettingsRow]()
 	resultCols           = ant.Fields[resultRow]()
 	tournamentResultCols = ant.Fields[tournamentResultRow]()
 	quitCols             = ant.Fields[quitRow]()
