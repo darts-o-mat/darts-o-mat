@@ -356,7 +356,7 @@ func scores(v service.GameView, errMsg string, editing *throw.Dart, adding bool,
 		players := []m.Component{gameTitle(v, &p, mayChooseInput(v, p, editing, adding), keypad)}
 		for i, l := range playerLines(t, v, p) {
 			if i == 0 && (p.isCurrent(l.ID) || p.isWinner(l.ID)) {
-				players = append(players, playerCard(ctx, v, p, l, keypad), turnControls(ctx, v, p))
+				players = append(players, playerCard(ctx, v, p, l, editing, keypad), turnControls(ctx, v, p))
 			} else {
 				players = append(players, playerRow(ctx, v, p, l, i == 1 && p.CurrentPlayerID != nil))
 			}

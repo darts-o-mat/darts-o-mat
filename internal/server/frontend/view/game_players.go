@@ -16,7 +16,7 @@ import (
 // playerCard shows the player whose turn it is (or the winner) in large: the main value
 // (rest, target) and a second key figure next to it. With more than one leg or set to
 // win, it shows those won as dots.
-func playerCard(ctx context.Context, v service.GameView, p progress, l playerLine, keypad bool) m.Component {
+func playerCard(ctx context.Context, v service.GameView, p progress, l playerLine, editing *throw.Dart, keypad bool) m.Component {
 	t := T(ctx)
 	winner := p.isWinner(l.ID)
 	accent := playerAccent(v, l.ID)
@@ -51,7 +51,7 @@ func playerCard(ctx context.Context, v service.GameView, p progress, l playerLin
 	if tiles || v.CanThrow {
 		// The darts of the visit, with the way to take the last dart back next to them.
 		controls = h.Div{Class: "mt-4 flex items-center gap-2"}.With(
-			h.Div{Class: "min-w-0 flex-1"}.With(m.If(tiles, dartTiles(v, p, keypad))),
+			h.Div{Class: "min-w-0 flex-1"}.With(m.If(tiles, dartTiles(v, p, editing, keypad))),
 			undoButton(t, v),
 		)
 	}
@@ -259,18 +259,20 @@ func cricketMark(marks int) m.Component {
 
 // dartTiles shows the three darts of the visit, with the way to finish where darts are
 // still to come. The next free place is a button for a dart the cameras missed.
-func dartTiles(v service.GameView, p progress, keypad bool) m.Component {
+func dartTiles(v service.GameView, p progress, editing *throw.Dart, keypad bool) m.Component {
 	return m.WithContext(func(ctx context.Context) m.Component {
 		t := T(ctx)
 		thrown, suggestion := turnDarts(v, p), checkoutSuggestion(v, p)
 		addable := mayAddDart(v, p) && !keypad && !p.WaitingForTakeout
-		waiting := p.running() && !p.WaitingForTakeout && p.CurrentPlayerID != nil
+		correctingDart := correcting(v, editing)
+		waiting := !correctingDart && p.running() && !p.WaitingForTakeout && p.CurrentPlayerID != nil
 		var tiles []m.Component
 		for i := range turn.DartsPerTurn {
 			next := waiting && i == len(thrown)
 			var tile m.Component
 			if i < len(thrown) {
-				tile = dartTile(t, v, thrown[i])
+				selected := correctingDart && editing.ID == thrown[i].ID
+				tile = dartTile(t, v, thrown[i], selected)
 			} else if j := i - len(thrown); j < len(suggestion) {
 				// The way to finish, like Autodarts shows it.
 				tile = freeSlot(t, v, addable && j == 0, next, freeSlotClasses(next, true), t.CheckoutSuggestion(),
@@ -288,15 +290,16 @@ func dartTiles(v service.GameView, p progress, keypad bool) m.Component {
 
 // dartTile shows a dart of the current turn in large; players who may enter darts can tap it to correct it.
 // The dart just thrown flies in.
-func dartTile(t Texts, v service.GameView, d throw.Dart) m.Component {
+func dartTile(t Texts, v service.GameView, d throw.Dart, selected bool) m.Component {
 	if mayEditDart(v, d) {
 		return h.Button{
 			Type:  h.ButtonButton,
-			Class: h.Classes(dartTileClasses(v, d), "hover:brightness-110 active:scale-95"),
+			Class: h.Classes(dartTileClasses(v, d), "relative hover:brightness-110 active:scale-95"),
 			Title: t.Correct(),
 			Ext:   htmx.Attrs{Get: dartEditURL(v, d), Target: "#board", Swap: htmx.OuterHTML},
 		}.With(
 			fitText(gameDartLabel(t, v, d), "2.25rem"),
+			activeDartBorder(selected),
 		)
 	} else {
 		return h.Span{Class: dartTileClasses(v, d)}.With(fitText(gameDartLabel(t, v, d), "2.25rem"))
@@ -306,7 +309,7 @@ func dartTile(t Texts, v service.GameView, d throw.Dart) m.Component {
 // freeSlot is a place of the visit that has no dart yet; with add it is the button that
 // shows the keypad for a dart the cameras missed.
 func freeSlot(t Texts, v service.GameView, add, next bool, classes, title string, children ...m.Component) m.Component {
-	children = append(children, nextDartBorder(next))
+	children = append(children, activeDartBorder(next))
 	if add {
 		return h.Button{
 			Type:  h.ButtonButton,
@@ -319,8 +322,8 @@ func freeSlot(t Texts, v service.GameView, add, next bool, classes, title string
 	}
 }
 
-func nextDartBorder(next bool) m.Component {
-	if next {
+func activeDartBorder(active bool) m.Component {
+	if active {
 		return svg.SVG{
 			Class: "dart-border pointer-events-none absolute inset-0 size-full overflow-visible",
 			Aria:  &h.Aria{Hidden: "true"},

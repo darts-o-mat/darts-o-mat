@@ -49,6 +49,24 @@ func TestDefaultBoard(t *testing.T) {
 	}
 }
 
+func TestCorrectionBorder(t *testing.T) {
+	t.Parallel()
+	current := int64(1)
+	p := progress{State: turn.State{CurrentPlayerID: &current, DartsInTurn: 2}}
+	v := service.GameView{CanThrow: true, Mine: []int64{current}, Darts: []throw.Dart{
+		{ID: 1, PlayerID: current, Number: 20, Segment: dartboard.Single},
+		{ID: 2, PlayerID: current, Number: 20, Segment: dartboard.Single},
+	}}
+	var b strings.Builder
+	if err := dartTiles(v, p, &v.Darts[0], false).Render(context.Background(), &b); err != nil {
+		t.Fatal(err)
+	}
+	first, rest, ok := strings.Cut(b.String(), "</button>")
+	if !ok || !strings.Contains(first, "dart-border") || strings.Contains(rest, "dart-border") {
+		t.Fatalf("expected only the first dart to be highlighted: %s", b.String())
+	}
+}
+
 func TestNextDartTile(t *testing.T) {
 	t.Parallel()
 	current := int64(1)
@@ -77,7 +95,7 @@ func TestNextDartTile(t *testing.T) {
 			// A viewer without entry permissions still sees the expected dart.
 			v := service.GameView{Darts: make([]throw.Dart, tt.thrown)}
 			var b strings.Builder
-			if err := dartTiles(v, p, false).Render(context.Background(), &b); err != nil {
+			if err := dartTiles(v, p, nil, false).Render(context.Background(), &b); err != nil {
 				t.Fatal(err)
 			}
 			empty := turn.DartsPerTurn - tt.thrown
