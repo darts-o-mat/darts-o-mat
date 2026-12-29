@@ -323,6 +323,7 @@ func (textsFR) UndoLastDart() string          { return "↶ Annuler la dernière
 func (textsFR) Starts(name string) string     { return name + " commence !" }
 func (textsFR) SetTo(name string) string      { return "Set remporté par " + name + " !" }
 func (textsFR) LegTo(name string) string      { return "Manche remportée par " + name + " !" }
+func (textsFR) LastVisit() string             { return "Dernière volée" }
 func (textsFR) Busted() string                { return "volée annulée" }
 func (textsFR) Win() string                   { return "Victoire" }
 func (textsFR) ToThrow() string               { return "au lancer" }

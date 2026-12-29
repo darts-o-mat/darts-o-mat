@@ -5,6 +5,7 @@ import (
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/turn"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
 	"github.com/sj14/darts-o-mat/internal/server/domain/throw"
 	"github.com/sj14/darts-o-mat/internal/server/service"
 	m "github.com/sj14/htmlements"
@@ -33,6 +34,17 @@ func playerCard(ctx context.Context, v service.GameView, p progress, l playerLin
 				accent.Badge,
 			),
 			Text: t.ToThrow(),
+		}
+	}
+	var lastVisit m.Component = m.Fragment()
+	if _, ok := v.State.(x01.State); ok {
+		if visit, ok := lastTurnOf(t, v, l.ID); ok {
+			lastVisit = h.Div{Class: "min-w-0 flex-1 text-center"}.With(
+				h.Div{Class: h.Classes("@container font-number font-semibold leading-none", h.ClassIf(visit.Bust, "text-red-300"), h.ClassIf(visit.Strong, "text-amber-300"))}.With(
+					fitText(visit.Value, "1.875rem"),
+				),
+				h.Div{Class: "mt-1 text-xs uppercase tracking-wide text-white/50", Text: t.LastVisit()},
+			)
 		}
 	}
 	var stat m.Component = m.Fragment()
@@ -73,6 +85,7 @@ func playerCard(ctx context.Context, v service.GameView, p progress, l playerLin
 				h.Div{Class: "font-number text-6xl leading-none font-extrabold tabular-nums sm:text-7xl", Text: l.Value},
 				h.Div{Class: "mt-1 text-xs uppercase tracking-widest text-white/50", Text: l.Caption},
 			),
+			lastVisit,
 			stat,
 		),
 		marks,

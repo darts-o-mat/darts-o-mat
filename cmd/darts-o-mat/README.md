@@ -4,7 +4,7 @@ The web app for playing darts: enter throws, the score is counted automatically.
 
 ## Game modes
 
-- **X01** (e.g. 301 or 501): play down from the start score to exactly 0. To finish, depending on the setting any dart, a double, or a double/triple ("Master Out"). The game page suggests a checkout.
+- **X01** (e.g. 301 or 501): play down from the start score to exactly 0. To finish, depending on the setting any dart, a double, or a double/triple ("Master Out"). The game page suggests a checkout. Each player’s card shows the score of their last completed turn.
 - **Target training** starts with segment training by default: everyone gets the same random target each round. The first to 20 hits wins. Choose **Inner**, **Outer**, **Double** or **Triple** for an exact field, **Single** for either single field or **Any field** for the whole number.
   - Choose the **Around the Clock** training preset to work through 1 to 20 in order, with the bull at the end. You can turn off **Bull** or replace **Any field** with **Double** or **Triple** before you start.
   - Choose **Shanghai** to play one number per round, from 1 to 20 or within a range you choose. Only darts on that number score points. Hit its single, double and triple in one turn, in any order, to win the leg immediately. Otherwise the highest score wins after the last round. If tied, the player who threw later wins.

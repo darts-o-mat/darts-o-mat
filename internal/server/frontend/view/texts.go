@@ -229,6 +229,7 @@ type Texts interface {
 	Starts(name string) string
 	SetTo(name string) string
 	LegTo(name string) string
+	LastVisit() string
 	Busted() string
 	Win() string
 	ToThrow() string
