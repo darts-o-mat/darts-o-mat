@@ -13,7 +13,7 @@ import (
 // CreateAccount stores the account together with its player; the first account becomes the
 // admin.
 func (store *Store) CreateAccount(ctx context.Context, a *account.Account, p *player.Player) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		exists, err := tx.Accounts.Where(ant.Eq(&accountCols.Username, a.Username)).Exists(ctx)
 		if err != nil {
 			return err
@@ -54,7 +54,7 @@ func emailTaken(ctx context.Context, tx *database, email string, id int64) (bool
 
 // SetEmail stores the email of an account, account.ErrEmailTaken if another account has it.
 func (store *Store) SetEmail(ctx context.Context, id int64, email string) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		if taken, err := emailTaken(ctx, tx, email, id); err != nil {
 			return err
 		} else if taken {
@@ -90,7 +90,7 @@ func (store *Store) ListAccounts(ctx context.Context, search string, limit int) 
 // account.ErrAdminAccount for disabling an admin, checked in the update, so a role given
 // meanwhile counts.
 func (store *Store) SetDisabled(ctx context.Context, id int64, disabled bool) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		q := tx.Accounts.Where(ant.Eq(&accountCols.ID, id))
 		if disabled {
 			q = q.Where(ant.Eq(&accountCols.Admin, false))
@@ -113,7 +113,7 @@ func (store *Store) SetDisabled(ctx context.Context, id int64, disabled bool) er
 // SetAdmin gives an account the admin role or takes it away; account.ErrLastAdmin if it is the
 // last admin.
 func (store *Store) SetAdmin(ctx context.Context, id int64, admin bool) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		if !admin {
 			if err := keepAdmin(ctx, tx, id); err != nil {
 				return err
@@ -156,7 +156,7 @@ func (store *Store) GetAccountByUsername(ctx context.Context, username string) (
 // CreateSession stores a new session and deletes the sessions of all accounts that expired
 // by now: their cookies are gone with them, so no request would ever delete them.
 func (store *Store) CreateSession(ctx context.Context, s *account.Session, now time.Time) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		if _, err := tx.Sessions.Where(ant.Lte(&sessionCols.ExpiresAt, now)).Delete(ctx); err != nil {
 			return err
 		}
@@ -180,7 +180,7 @@ func (store *Store) GetSession(ctx context.Context, tokenHash string) (account.S
 // SetPassword stores the password hash of an account and ends its sessions except the one
 // with keepTokenHash.
 func (store *Store) SetPassword(ctx context.Context, id int64, hash, keepTokenHash string) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		if _, err := tx.Accounts.
 			Where(ant.Eq(&accountCols.ID, id)).
 			Update(ctx, ant.Set(&accountCols.PasswordHash, hash)); err != nil {

@@ -93,7 +93,7 @@ func (store *Store) SetBoardWarnings(ctx context.Context, b board.Board) error {
 
 // SetBoardToken stores the hash of a board's token, replacing an older one.
 func (store *Store) SetBoardToken(ctx context.Context, boardID int64, tokenHash string) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		if _, err := tx.BoardTokens.Where(ant.Eq(&boardTokenCols.BoardID, boardID)).Delete(ctx); err != nil {
 			return err
 		}

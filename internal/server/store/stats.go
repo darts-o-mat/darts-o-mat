@@ -33,7 +33,7 @@ func (store *Store) ListResults(ctx context.Context, playerIDs []int64) ([]stats
 
 // FillTargetAttempts adds the breakdown to old results without changing their totals.
 func (store *Store) FillTargetAttempts(ctx context.Context, results []stats.Result) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		f := resultCols
 		for _, r := range results {
 			if r.TargetAttempts == nil {

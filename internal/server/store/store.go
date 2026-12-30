@@ -27,6 +27,12 @@ func databaseOf(store *Store) *database {
 	return store.db.(*database)
 }
 
+// Store writes abort on the first error, so multi-statement writes can
+// skip their own savepoints inside the transaction.
+func transaction(ctx context.Context, store *Store, write func(*database) error) error {
+	return ant.ContextOf(store.db).Tx(ctx, write, ant.AllOrNothing())
+}
+
 type database struct {
 	ant.Context
 	Accounts          ant.Table[accountRow]
@@ -118,7 +124,7 @@ func one[T any](row *T, err error) (T, error) {
 // Close closes the connections to the database. An in-memory SQLite database is gone
 // with its last connection.
 func (store *Store) Close() error {
-	return databaseOf(store).Close()
+	return ant.ContextOf(store.db).Close()
 }
 
 // NewPostgres connects to PostgreSQL, e.g. with

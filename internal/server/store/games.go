@@ -15,7 +15,7 @@ var ErrNotFound = errors.New("not found")
 // CreateGame stores the game with its participants (in the order given, each with the
 // board it throws on) and marks their boards as used.
 func (store *Store) CreateGame(ctx context.Context, g *game.Game) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		if err := saveSettings(ctx, tx, &g.Settings); err != nil {
 			return err
 		}
@@ -188,7 +188,7 @@ func (store *Store) ListInvitedGames(ctx context.Context, playerID int64) ([]gam
 
 // AcceptInvitation accepts the invitation of a player, who throws on the board if one is given.
 func (store *Store) AcceptInvitation(ctx context.Context, gameID, playerID int64, boardID *int64) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		n, err := tx.GamePlayers.Where(ant.Eq(&gamePlayerCols.GameID, gameID), ant.Eq(&gamePlayerCols.PlayerID, playerID),
 			ant.Eq(&gamePlayerCols.Status, game.InvitationPending)).
 			Update(ctx, ant.Set(&gamePlayerCols.Status, game.InvitationAccepted), ant.Set(&gamePlayerCols.BoardID, boardID))
@@ -205,7 +205,7 @@ func (store *Store) AcceptInvitation(ctx context.Context, gameID, playerID int64
 // SetParticipantBoard puts a player of a game on a board, or takes them off one with a
 // nil board, and marks the board as used at that time.
 func (store *Store) SetParticipantBoard(ctx context.Context, gameID, playerID int64, boardID *int64, at time.Time) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		if _, err := tx.GamePlayers.
 			Where(ant.Eq(&gamePlayerCols.GameID, gameID),
 				ant.Eq(&gamePlayerCols.PlayerID, playerID)).
@@ -228,7 +228,7 @@ func (store *Store) ReleaseBoard(ctx context.Context, gameID, boardID int64) err
 // RemoveParticipant removes a player from a game that hasn't started (declined, withdrawn
 // or left in the lobby). A game that nobody accepted is deleted with its invitations.
 func (store *Store) RemoveParticipant(ctx context.Context, gameID, playerID int64) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		n, err := tx.GamePlayers.
 			Where(ant.Eq(&gamePlayerCols.GameID, gameID),
 				ant.Eq(&gamePlayerCols.PlayerID, playerID)).Delete(ctx)
@@ -291,7 +291,7 @@ func (db *database) dartSince(since time.Time) ant.Cond {
 
 // StartGame stores when the game started and its throwing order (g.Participants).
 func (store *Store) StartGame(ctx context.Context, g *game.Game) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		if _, err := tx.Games.
 			Where(ant.Eq(&gameCols.ID, g.ID)).
 			Update(ctx, ant.Set(&gameCols.StartedAt, g.StartedAt)); err != nil {
@@ -360,7 +360,7 @@ func (store *Store) UpdateDart(ctx context.Context, d *throw.Dart) error {
 // AddParticipant adds a player to a game in the lobby, invited or accepted (p.Status), as
 // the last so far, on the board if one is given.
 func (store *Store) AddParticipant(ctx context.Context, gameID int64, p game.Participant) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		last, err := one(ant.Raw[int](tx, "SELECT COALESCE(MAX(place), -1) FROM game_players WHERE game_id = ?", gameID).First(ctx))
 		if err != nil {
 			return err

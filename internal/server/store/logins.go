@@ -31,7 +31,7 @@ func (store *Store) CountLoginFailures(ctx context.Context, key string, since ti
 // AddLoginFailure stores a failed login of the key at the time, and forgets the failures
 // of all keys that are older than forget.
 func (store *Store) AddLoginFailure(ctx context.Context, key string, at, forget time.Time) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		if _, err := tx.LoginFailures.Where(ant.Lte(&loginFailureCols.FailedAt, forget)).Delete(ctx); err != nil {
 			return err
 		}

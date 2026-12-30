@@ -11,7 +11,7 @@ import (
 
 // CreateTournament stores the tournament with its participants, in the order given.
 func (store *Store) CreateTournament(ctx context.Context, t *tournament.Tournament) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		if err := saveSettings(ctx, tx, &t.Settings); err != nil {
 			return err
 		}
@@ -132,7 +132,7 @@ func (store *Store) ListInvitedTournaments(ctx context.Context, playerID int64) 
 // AcceptTournamentInvitation accepts the invitation of a player, who throws on the board
 // if one is given.
 func (store *Store) AcceptTournamentInvitation(ctx context.Context, tournamentID, playerID int64, boardID *int64) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		n, err := tx.TournamentPlayers.
 			Where(ant.Eq(&tournamentPlayerCols.TournamentID, tournamentID),
 				ant.Eq(&tournamentPlayerCols.PlayerID, playerID),
@@ -152,7 +152,7 @@ func (store *Store) AcceptTournamentInvitation(ctx context.Context, tournamentID
 // (declined, withdrawn or left in the lobby). A tournament that nobody accepted is deleted
 // with its invitations, like a game (RemoveParticipant).
 func (store *Store) RemoveTournamentParticipant(ctx context.Context, tournamentID, playerID int64) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		n, err := tx.TournamentPlayers.
 			Where(ant.Eq(&tournamentPlayerCols.TournamentID, tournamentID),
 				ant.Eq(&tournamentPlayerCols.PlayerID, playerID)).Delete(ctx)
@@ -218,7 +218,7 @@ func (store *Store) ListTournamentGames(ctx context.Context, tournamentID int64)
 // AddTournamentParticipant adds a player to a tournament in the lobby, invited or accepted
 // (p.Status), as the last so far, on the board if one is given.
 func (store *Store) AddTournamentParticipant(ctx context.Context, tournamentID int64, p tournament.Participant) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		last, err := one(ant.Raw[int](tx, "SELECT COALESCE(MAX(place), -1) FROM tournament_players WHERE tournament_id = ?", tournamentID).First(ctx))
 		if err != nil {
 			return err
@@ -234,7 +234,7 @@ func (store *Store) AddTournamentParticipant(ctx context.Context, tournamentID i
 // StartTournament stores when the tournament started and the order of its players as
 // drawn (t.Participants), the seeds of the bracket.
 func (store *Store) StartTournament(ctx context.Context, t *tournament.Tournament) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		if _, err := tx.Tournaments.
 			Where(ant.Eq(&tournamentCols.ID, t.ID)).
 			Update(ctx, ant.Set(&tournamentCols.StartedAt, t.StartedAt)); err != nil {
@@ -255,7 +255,7 @@ func (store *Store) StartTournament(ctx context.Context, t *tournament.Tournamen
 // SetTournamentParticipantBoard puts a player of a tournament on a board, or takes them off
 // one with a nil board, like SetParticipantBoard.
 func (store *Store) SetTournamentParticipantBoard(ctx context.Context, tournamentID, playerID int64, boardID *int64, at time.Time) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		if _, err := tx.TournamentPlayers.
 			Where(ant.Eq(&tournamentPlayerCols.TournamentID, tournamentID),
 				ant.Eq(&tournamentPlayerCols.PlayerID, playerID)).

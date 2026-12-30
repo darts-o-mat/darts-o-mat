@@ -29,7 +29,7 @@ func anonymize(ctx context.Context, db *database, who ant.Cond) error {
 // games. Its player and its guests are anonymized (AnonymizePlayer). Games and tournaments stay as they are. The last admin
 // can't be deleted (account.ErrLastAdmin).
 func (store *Store) DeleteAccount(ctx context.Context, a account.Account) error {
-	return databaseOf(store).Tx(ctx, func(tx *database) error {
+	return transaction(ctx, store, func(tx *database) error {
 		if err := keepAdmin(ctx, tx, a.ID); err != nil {
 			return err
 		}
