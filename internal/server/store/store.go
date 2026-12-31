@@ -58,6 +58,7 @@ type database struct {
 	X01               ant.Table[x01Row]
 	Cricket           ant.Table[cricketRow]
 	FreeThrow         ant.Table[freeThrowRow]
+	HalveIt           ant.Table[halveItRow]
 	SegmentTraining   ant.Table[segmentTrainingRow]
 }
 
@@ -85,6 +86,7 @@ var (
 	x01Cols              = ant.Fields[x01Row]()
 	cricketCols          = ant.Fields[cricketRow]()
 	freeThrowCols        = ant.Fields[freeThrowRow]()
+	halveItCols          = ant.Fields[halveItRow]()
 	segmentTrainingCols  = ant.Fields[segmentTrainingRow]()
 )
 

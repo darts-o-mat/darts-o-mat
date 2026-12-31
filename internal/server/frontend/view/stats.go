@@ -48,7 +48,10 @@ func Stats(user string, summaries []stats.Summary, filter stats.Filter) m.Compon
 				))
 			}
 			if showMode(filter.Mode, game.ModeSegmentTraining) && s.SegmentTraining.Any() {
-				figures = append(figures, targetStats(t, s.SegmentTraining, filter))
+				figures = append(figures, targetStats(t, t.SegmentTraining(), s.SegmentTraining, filter))
+			}
+			if showMode(filter.Mode, game.ModeHalveIt) && s.HalveIt.Any() {
+				figures = append(figures, targetStats(t, t.HalveIt(), s.HalveIt, filter))
 			}
 			if showMode(filter.Mode, game.ModeCricket) && s.Cricket.Any() {
 				figures = append(figures, h.Div{}.With(
@@ -159,6 +162,7 @@ func modeFilter(t Texts, f stats.Filter) m.Component {
 		statsFilterLink(statsURL(stats.Filter{Mode: game.ModeX01, Opponents: f.Opponents}), f.Mode == game.ModeX01, "X01"),
 		statsFilterLink(statsURL(stats.Filter{Mode: stats.TargetTraining, Opponents: f.Opponents}), f.ShowsTargetTraining(), t.TargetTraining()),
 		statsFilterLink(statsURL(stats.Filter{Mode: game.ModeCricket, Opponents: f.Opponents}), f.Mode == game.ModeCricket, t.Cricket()),
+		statsFilterLink(statsURL(stats.Filter{Mode: game.ModeHalveIt, Opponents: f.Opponents}), f.Mode == game.ModeHalveIt, t.HalveIt()),
 		statsFilterLink(statsURL(stats.Filter{Mode: game.ModeFreeThrow, Opponents: f.Opponents}), f.Mode == game.ModeFreeThrow, t.FreeThrow()),
 	)
 }
@@ -242,9 +246,9 @@ func statsFilterLink(url string, selected bool, label string) m.Component {
 	}
 }
 
-func targetStats(t Texts, s stats.TargetStats, filter stats.Filter) m.Component {
+func targetStats(t Texts, title string, s stats.TargetStats, filter stats.Filter) m.Component {
 	return h.Div{}.With(
-		h.H3{Class: labelClass, Text: t.SegmentTraining()},
+		h.H3{Class: labelClass, Text: title},
 		h.Div{Class: "mb-3 grid grid-cols-3 gap-2"}.With(
 			statTile(t.Percent(s.HitRate), t.HitRate()),
 			statTile(strconv.Itoa(s.Games), t.Games()),

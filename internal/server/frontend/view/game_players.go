@@ -89,6 +89,7 @@ func playerCard(ctx context.Context, v service.GameView, p progress, l playerLin
 			stat,
 		),
 		marks,
+		halveItTargets(t, v, p),
 		controls,
 	)
 }

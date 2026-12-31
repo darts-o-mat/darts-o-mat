@@ -77,7 +77,7 @@ func (textsDE) LandingFeatureText(i int) string {
 		"Ein Programm oder ein Container, mit SQLite fürs Wohnzimmer oder PostgreSQL für mehr. Deine Spiele und Daten bleiben bei dir.",
 		"Unter der AGPL-3.0 lizenziert. Kein Abo, kein Konto bei einem fremden Dienst.",
 		"darts-o-cam erkennt die Darts mit günstigen Kameras am Board und trägt sie ins laufende Spiel ein.",
-		"X01, Around the Clock, Cricket und Segmenttraining, Legs und Sets, K.-o.- und Jeder-gegen-jeden-Turniere, Freunde, Gäste, Bots zum Üben und Statistiken.",
+		"X01, Around the Clock, Cricket, Halve-It und Segmenttraining, Legs und Sets, K.-o.- und Jeder-gegen-jeden-Turniere, Freunde, Gäste, Bots zum Üben und Statistiken.",
 	}[i%4]
 }
 
@@ -461,7 +461,7 @@ func (textsDE) TurnLimit() string   { return "Zeit pro Zug" }
 func (textsDE) NoTurnLimit() string { return "Unbegrenzt" }
 func (textsDE) QuickMatch() string  { return "Schnelles Spiel" }
 func (textsDE) QuickMatchHint() string {
-	return "Spielt gegen jemanden, der ungefähr so stark ist wie du: Du trittst einem wartenden Spiel bei oder wartest selbst auf einen Gegner. Je länger die Suche dauert, desto größer darf der Unterschied sein. X01 501 mit Double-Out, Around the Clock mit Bull zum Schluss, Segmenttraining (Innen, Außen, Double, Triple, 20 Treffer) oder Standard-Cricket, ein Leg, eine Minute pro Zug."
+	return "Spielt gegen jemanden, der ungefähr so stark ist wie du: Du trittst einem wartenden Spiel bei oder wartest selbst auf einen Gegner. Je länger die Suche dauert, desto größer darf der Unterschied sein. X01 501 mit Double-Out, Around the Clock mit Bull zum Schluss, Segmenttraining (Innen, Außen, Double, Triple, 20 Treffer) Standard-Cricket oder Halve-It, ein Leg, eine Minute pro Zug."
 }
 func (textsDE) FindOpponent() string { return "Gegner suchen" }
 func (textsDE) QuickMatchWaiting() string {
@@ -937,3 +937,18 @@ func (textsDE) LimitTraining() string {
 func (textsDE) LimitShanghai() string { return "Die höchste Punktzahl gewinnt." }
 
 func (textsDE) LimitFree() string { return "Das Training endet ohne Sieger." }
+
+func (textsDE) HalveIt() string { return "Halve-It" }
+func (textsDE) HalveItDescription() string {
+	return "Acht Ziele. Ein Zug ohne Treffer halbiert deinen Punktestand."
+}
+func (textsDE) HalveItRules() string {
+	return "Du startest bei null. Wirf je drei Darts auf 20, 16, ein beliebiges Double, 17, ein beliebiges Triple, 18, 19 und zuletzt Bull. Nur Treffer auf das aktuelle Ziel bringen Punkte. In der letzten Runde zählen beide Bulls; das Bullseye zählt auch als Double. Nach einem Zug ohne Treffer wird der Punktestand halbiert und aufgerundet. Die höchste Punktzahl nach acht Runden gewinnt das Leg."
+}
+func (textsDE) HalveItExample() string {
+	return "Beispiel: Du hast 33 Punkte und verfehlst das Ziel mit allen drei Darts. Dein Punktestand sinkt auf 17. Ein Treffer reicht, um die Halbierung zu vermeiden; jeder Treffer bringt seine üblichen Punkte."
+}
+func (textsDE) AnyDouble() string   { return "Beliebiges Double" }
+func (textsDE) AnyTriple() string   { return "Beliebiges Triple" }
+func (textsDE) ScoreHalved() string { return "Punkte ÷ 2" }
+func (textsDE) Total() string       { return "Gesamt" }

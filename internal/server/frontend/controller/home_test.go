@@ -330,3 +330,19 @@ func TestStartFormSummaries(t *testing.T) {
 		}
 	}
 }
+
+func TestHalveItFromForm(t *testing.T) {
+	t.Parallel()
+	r := httptest.NewRequest(http.MethodPost, "/games?mode=halve_it&legs=2&sets=1&round_limit=8", nil)
+	g, err := gameFromForm(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Settings = g.Settings.WithDefaults()
+	if g.Mode != game.ModeHalveIt || g.RoundLimit != 8 || g.Legs != 2 {
+		t.Fatalf("settings: %+v", g.Settings)
+	}
+	if err := g.Settings.Validate(); err != nil {
+		t.Fatal(err)
+	}
+}

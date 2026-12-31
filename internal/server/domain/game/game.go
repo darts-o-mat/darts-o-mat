@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/sj14/darts-o-mat/internal/common/dartboard"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/turn"
 	"github.com/sj14/darts-o-mat/internal/server/domain/throw"
 )
@@ -38,6 +39,7 @@ type Mode string
 const (
 	ModeX01             Mode = "x01"
 	ModeCricket         Mode = "cricket"
+	ModeHalveIt         Mode = "halve_it"
 	ModeFreeThrow       Mode = "free_throw"
 	ModeSegmentTraining Mode = "segment_training"
 )
@@ -105,7 +107,9 @@ func (s Settings) WithDefaults() Settings {
 	if s.Sets == 0 {
 		s.Sets = 1
 	}
-	if s.RoundLimit == 0 {
+	if s.Mode == ModeHalveIt {
+		s.RoundLimit = halveit.Rounds
+	} else if s.RoundLimit == 0 {
 		s.RoundLimit = MaxRoundLimit
 	}
 	return s

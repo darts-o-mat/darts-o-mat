@@ -8,6 +8,7 @@ import (
 
 	"github.com/sj14/darts-o-mat/internal/common/dartboard"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/turn"
 	"github.com/sj14/darts-o-mat/internal/server/domain/throw"
 	"github.com/sj14/darts-o-mat/internal/server/service"
@@ -147,11 +148,24 @@ func dimPath(targets []boardGoal) string {
 }
 
 // boardTargetsOf returns the fields to highlight on the board, none while bulling off or
-// after the game: the current player's target in around the clock or segment training, the numbers that
+// after the game: the current target in training or Halve-It, or the numbers that
 // aren't dead yet in cricket (the same for every player).
 func boardTargetsOf(v service.GameView, p progress) []boardGoal {
 	if !p.running() || p.BullingOff {
 		return nil
+	}
+	if st, ok := v.State.(halveit.State); ok {
+		target := halveit.TargetForRound(st.Round)
+		if target.Number != 0 {
+			return []boardGoal{{Number: target.Number}}
+		}
+		var goals []boardGoal
+		for _, f := range boardFields {
+			if target.Hit(throw.Dart{Number: f.Number, Segment: f.Segment}) {
+				goals = append(goals, boardGoal{Number: f.Number, Segment: f.Segment})
+			}
+		}
+		return goals
 	}
 	if st, ok := v.State.(cricket.State); ok {
 		var open []boardGoal

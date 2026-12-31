@@ -9,6 +9,7 @@ import (
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/freethrow"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/turn"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
@@ -97,6 +98,15 @@ func gameHistory(ctx context.Context, v service.GameView, end, size int, preserv
 					Class: h.ClassIf(tr.Points > 0 && !cutThroat, "font-number text-lg font-extrabold text-amber-300"),
 					Text:  strconv.Itoa(tr.Points),
 				}),
+			)
+		}
+	case halveit.State:
+		scores = []string{texts.Target(), texts.Points(), texts.Total()}
+		for _, tr := range slices.Backward(st.Turns[start:end]) {
+			addVisit(tr.Visit,
+				h.Td{Class: "py-2 text-right", Text: halveItTargetName(texts, tr.Target)},
+				h.Td{Class: h.Classes("py-2 text-right", h.ClassIf(tr.Halved, "text-red-300")), Text: halveItVisitValue(texts, tr)},
+				h.Td{Class: "py-2 text-right", Text: strconv.Itoa(tr.Total)},
 			)
 		}
 	case freethrow.State:

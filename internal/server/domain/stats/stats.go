@@ -9,6 +9,7 @@ import (
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/targets"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
@@ -66,6 +67,7 @@ type Cricket struct {
 type Summary struct {
 	Player          player.Player      `json:"player"`
 	X01             X01                `json:"x01"`
+	HalveIt         TargetStats        `json:"halve_it"`
 	Cricket         Cricket            `json:"cricket"`
 	SegmentTraining TargetStats        `json:"segment_training"`
 	TargetAttempts  targets.KindCounts `json:"target_attempts,omitempty"`
@@ -239,6 +241,10 @@ func resultOf(state game.State, playerID int64) (Result, bool) {
 		if counts := p.Stats.CountsByKind(); counts != nil {
 			r.TargetAttempts = &counts
 		}
+	case halveit.State:
+		p, _ := st.Player(playerID)
+		r.Mode = game.ModeHalveIt
+		r.Darts, r.Hits = p.Stats.Darts, p.Stats.Hits
 	case cricket.State:
 		p, _ := st.Player(playerID)
 		r.Mode = game.ModeCricket
@@ -273,6 +279,9 @@ func (s *Summary) AddResult(r Result) {
 	case game.ModeX01:
 		s.X01.Record.add(r)
 		s.X01.add(r)
+	case game.ModeHalveIt:
+		s.HalveIt.Record.add(r)
+		s.HalveIt.add(r)
 	case game.ModeCricket:
 		s.Cricket.Record.add(r)
 		s.Cricket.add(r)
@@ -351,6 +360,8 @@ func Form(mode game.Mode, results []Result) (form float64, ok bool) {
 	switch mode {
 	case game.ModeX01:
 		return s.X01.Average, true
+	case game.ModeHalveIt:
+		return s.HalveIt.HitRate, true
 	case game.ModeCricket:
 		return s.Cricket.MPR, true
 	case game.ModeSegmentTraining:
@@ -371,7 +382,7 @@ const (
 // hit rate in segment training, 0.3 marks per round in cricket.
 func FormStep(mode game.Mode) float64 {
 	switch mode {
-	case game.ModeSegmentTraining:
+	case game.ModeSegmentTraining, game.ModeHalveIt:
 		return 0.05
 	case game.ModeCricket:
 		return 0.3
@@ -405,6 +416,8 @@ type TournamentResult struct {
 // record is the part of the summary every mode counts in: X01 for any other mode.
 func (s *Summary) record(mode game.Mode) *Record {
 	switch mode {
+	case game.ModeHalveIt:
+		return &s.HalveIt.Record
 	case game.ModeCricket:
 		return &s.Cricket.Record
 	case game.ModeSegmentTraining:

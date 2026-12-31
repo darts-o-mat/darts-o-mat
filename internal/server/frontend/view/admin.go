@@ -92,6 +92,7 @@ func adminStats(ctx context.Context, s site.Stats) h.Section {
 				statRow(t.AbortedGames(), strconv.Itoa(s.Games.Aborted)),
 				statRow(t.CompletedOfMode("X01"), strconv.Itoa(s.Games.CompletedByMode[game.ModeX01])),
 				statRow(t.CompletedOfMode(t.TargetTraining()), strconv.Itoa(s.Games.CompletedByMode[game.ModeSegmentTraining])),
+				statRow(t.CompletedOfMode(t.HalveIt()), strconv.Itoa(s.Games.CompletedByMode[game.ModeHalveIt])),
 				statRow(t.CompletedOfMode(t.Cricket()), strconv.Itoa(s.Games.CompletedByMode[game.ModeCricket])),
 				statRow(t.RunningCompletedTournaments(), strconv.Itoa(s.Tournaments.Running)+" / "+strconv.Itoa(s.Tournaments.Completed)),
 				statRow(t.CameraDarts(), countWithShare(ctx, s.Darts.Camera, s.Darts.Recent)),

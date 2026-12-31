@@ -21,6 +21,7 @@ import (
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/freethrow"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/targets"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/turn"
@@ -260,6 +261,8 @@ func shortModeName(t Texts, g game.Settings) string {
 			label += ", " + t.CricketTenToTwenty()
 		}
 		return label
+	case game.ModeHalveIt:
+		return t.HalveIt()
 	case game.ModeFreeThrow:
 		return t.FreeThrow()
 	}
@@ -391,6 +394,10 @@ func playerLines(t Texts, v service.GameView, p progress) []playerLine {
 	case cricket.State:
 		for _, ps := range st.Players {
 			lines = append(lines, playerLine{ps.PlayerID, ps.Sets, ps.SetLegs, strconv.Itoa(ps.Points), t.Points(), orDash(ps.Stats.Darts > 0, t.Decimal(ps.Stats.MPR)), t.MPR(), ps.Left})
+		}
+	case halveit.State:
+		for _, ps := range st.Players {
+			lines = append(lines, playerLine{ps.PlayerID, ps.Sets, ps.SetLegs, strconv.Itoa(ps.Points), t.Points(), orDash(ps.Stats.Darts > 0, t.Percent(ps.Stats.HitRate)), t.HitRate(), ps.Left})
 		}
 	case freethrow.State:
 		for _, ps := range st.Players {
@@ -793,6 +800,9 @@ func roundLabel(t Texts, round, limit int) string {
 }
 
 func gameRoundLimit(g game.Game) int {
+	if g.Mode == game.ModeHalveIt {
+		return halveit.Rounds
+	}
 	if rules, ok := g.Rules.(*segmenttraining.Settings); ok {
 		return rules.RoundLimit(g.RoundLimit)
 	}
@@ -1073,6 +1083,10 @@ func lastTurnOf(t Texts, v service.GameView, playerID int64) (lastTurn, bool) {
 			}
 			return r, true
 		}
+	case halveit.State:
+		if tr := turn.LastCompleted(st.Turns, playerID); tr != nil {
+			return lastTurn{Darts: tr.Darts, Value: halveItVisitValue(t, *tr), Bust: tr.Halved}, true
+		}
 	case freethrow.State:
 		if tr := turn.LastCompleted(st.Turns, playerID); tr != nil {
 			return lastTurn{Darts: tr.Darts}, true // there is no score
@@ -1131,7 +1145,7 @@ func lobbyPlayers(ctx context.Context, l service.OpenLobby) string {
 		form := t.NewPlayer()
 		if f, ok := l.Forms[p.ID]; ok {
 			switch l.Settings.Mode {
-			case game.ModeSegmentTraining:
+			case game.ModeSegmentTraining, game.ModeHalveIt:
 				form = t.FormHitRate(t.Percent(f))
 			case game.ModeCricket:
 				form = t.FormMPR(t.Decimal(f))
@@ -1264,7 +1278,7 @@ func showMode(selected, m game.Mode) bool {
 func botStrength(t Texts, mode game.Mode, spreadUM int) string {
 	strength := bot.Strength(mode, spreadUM)
 	switch mode {
-	case game.ModeSegmentTraining:
+	case game.ModeSegmentTraining, game.ModeHalveIt:
 		return t.BotHitRate(strength)
 	case game.ModeCricket:
 		return t.BotMPR(strength)

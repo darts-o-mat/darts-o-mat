@@ -83,7 +83,7 @@ func (textsEN) LandingFeatureText(i int) string {
 		"One program or one container, with SQLite for the living room or PostgreSQL for more. Your games and data stay with you.",
 		"Licensed under the AGPL-3.0. No subscription, no account at somebody else’s service.",
 		"darts-o-cam detects the darts with cheap cameras at the board and enters them into the running game.",
-		"X01, Around the Clock, Cricket and segment training, legs and sets, knockout and round-robin tournaments, friends, guests, bots to practise against and statistics.",
+		"X01, Around the Clock, Cricket, Halve-It and segment training, legs and sets, knockout and round-robin tournaments, friends, guests, bots to practise against and statistics.",
 	}[i%4]
 }
 
@@ -481,7 +481,7 @@ func (textsEN) TurnLimit() string   { return "Time per turn" }
 func (textsEN) NoTurnLimit() string { return "No limit" }
 func (textsEN) QuickMatch() string  { return "Quick match" }
 func (textsEN) QuickMatchHint() string {
-	return "Plays against someone of about your strength: you join a game that waits, or wait for an opponent yourself. The longer the search takes, the bigger the difference may be. X01 501 with double out, Around the Clock with the bull at the end, segment training (Inner, Outer, Double, Triple, 20 hits) or standard Cricket, one leg, a minute per turn."
+	return "Plays against someone of about your strength: you join a game that waits, or wait for an opponent yourself. The longer the search takes, the bigger the difference may be. X01 501 with double out, Around the Clock with the bull at the end, segment training (Inner, Outer, Double, Triple, 20 hits) standard Cricket or Halve-It, one leg, a minute per turn."
 }
 func (textsEN) FindOpponent() string { return "Find an opponent" }
 func (textsEN) QuickMatchWaiting() string {
@@ -950,3 +950,18 @@ func (textsEN) LimitTraining() string { return "Whoever is closest to the select
 func (textsEN) LimitShanghai() string { return "Highest score wins." }
 
 func (textsEN) LimitFree() string { return "Practice ends without a winner." }
+
+func (textsEN) HalveIt() string { return "Halve-It" }
+func (textsEN) HalveItDescription() string {
+	return "Eight targets. Miss a whole turn and your score is halved."
+}
+func (textsEN) HalveItRules() string {
+	return "Start at zero. Play three darts each on 20, 16, any double, 17, any triple, 18, 19, then bull. Only hits on the current target add their points. Both bulls count in the final round; the bullseye also counts as a double. After a turn without a hit, halve the total and round up. The highest total after eight rounds wins the leg."
+}
+func (textsEN) HalveItExample() string {
+	return "Example: you have 33 points and miss the target with all three darts. Your total becomes 17. One hit is enough to avoid the penalty; every hit adds its usual points."
+}
+func (textsEN) AnyDouble() string   { return "Any double" }
+func (textsEN) AnyTriple() string   { return "Any triple" }
+func (textsEN) ScoreHalved() string { return "Score ÷ 2" }
+func (textsEN) Total() string       { return "Total" }

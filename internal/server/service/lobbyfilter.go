@@ -6,6 +6,7 @@ import (
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
 	"github.com/sj14/darts-o-mat/internal/server/domain/tournament"
@@ -59,6 +60,10 @@ func (f X01Filter) Match(r game.Rules) bool {
 	rules, ok := r.(*x01.Settings)
 	return ok && (f.StartScore == 0 || rules.StartScore == f.StartScore) && (f.OutMode == 0 || rules.OutMode == f.OutMode)
 }
+
+type HalveItFilter struct{}
+
+func (HalveItFilter) Match(r game.Rules) bool { _, ok := r.(*halveit.Settings); return ok }
 
 // CricketFilter narrows down the settings of cricket.
 type CricketFilter struct {
@@ -119,6 +124,7 @@ func (f SegmentTrainingFilter) Match(r game.Rules) bool {
 
 // rulesFilters read the filter of a mode's settings from the query, one per mode.
 var rulesFilters = map[game.Mode]func(url.Values) RulesFilter{
+	game.ModeHalveIt: func(url.Values) RulesFilter { return HalveItFilter{} },
 	game.ModeX01: func(q url.Values) RulesFilter {
 		var f X01Filter
 		if n, err := strconv.ParseUint(q.Get("start_score"), 10, 64); err == nil {

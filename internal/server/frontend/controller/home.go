@@ -10,6 +10,7 @@ import (
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/freethrow"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/turn"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
@@ -278,6 +279,8 @@ func gameFromForm(r *http.Request) (game.Game, error) {
 			return g, fmt.Errorf("%w: %w", service.ErrInvalid, err)
 		}
 		g.Rules = &cricket.Settings{Variant: variant, FromTen: r.FormValue("from_ten") != ""}
+	case game.ModeHalveIt:
+		g.Rules = &halveit.Settings{}
 	case game.ModeFreeThrow:
 		g.Rules = &freethrow.Settings{}
 	case game.ModeSegmentTraining:

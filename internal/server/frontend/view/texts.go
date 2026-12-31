@@ -33,6 +33,14 @@ type Texts interface {
 
 	// Game modes and settings.
 	AroundTheClock() string
+	HalveIt() string
+	HalveItDescription() string
+	HalveItRules() string
+	HalveItExample() string
+	AnyDouble() string
+	AnyTriple() string
+	ScoreHalved() string
+	Total() string
 	Cricket() string
 	FreeThrow() string
 	CricketStandard() string
