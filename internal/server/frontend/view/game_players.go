@@ -276,7 +276,7 @@ func cricketMark(marks int) m.Component {
 func dartTiles(v service.GameView, p progress, editing *throw.Dart, keypad bool) m.Component {
 	return m.WithContext(func(ctx context.Context) m.Component {
 		t := T(ctx)
-		thrown, suggestion := turnDarts(v, p), checkoutSuggestion(v, p)
+		thrown, suggestion := turnDarts(v, p), p.checkout
 		addable := mayAddDart(v, p) && !keypad && !p.WaitingForTakeout
 		correctingDart := correcting(v, editing)
 		waiting := !correctingDart && p.running() && !p.WaitingForTakeout && p.CurrentPlayerID != nil
