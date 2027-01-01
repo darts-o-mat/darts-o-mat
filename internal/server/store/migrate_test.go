@@ -1,7 +1,6 @@
 package store
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
 	"errors"
@@ -123,17 +122,17 @@ func TestSQLiteMigrationsMatchModels(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.Close()
-	checkSchema(t, databaseOf(st), dsn)
+	checkSchema(t, databaseOf(st))
 }
 
 func TestPostgresMigrationsMatchModels(t *testing.T) {
 	t.Parallel()
 	dsn := storetest.Postgres(t, "darts_o_mat_schema")
 	st := openPostgres(t, dsn)
-	checkSchema(t, databaseOf(st), dsn)
+	checkSchema(t, databaseOf(st))
 }
 
-func checkSchema(t *testing.T, db *database, dsn string) {
+func checkSchema(t *testing.T, db *database) {
 	t.Helper()
 	ctx := t.Context()
 	d := db.Dialect()
@@ -141,16 +140,11 @@ func checkSchema(t *testing.T, db *database, dsn string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var out bytes.Buffer
-	cfg.Out = &out
-	cfg.DSN = dsn
-	if err := migrate.Run[database](ctx, d, []string{"check"}, cfg); err != nil {
-		t.Fatalf("check migrations: %v\n%s", err, &out)
+	if err := migrate.Check(ctx, db, cfg); err != nil {
+		t.Fatalf("check migrations: %v", err)
 	}
-
-	out.Reset()
-	if err := migrate.Run[database](ctx, d, []string{"drift"}, cfg); err != nil {
-		t.Fatalf("schema drift: %v\n%s", err, &out)
+	if err := migrate.Drift(ctx, db, cfg); err != nil {
+		t.Fatalf("schema drift: %v", err)
 	}
 
 	// Make one change of each kind and check that native drift reports all three.
@@ -176,14 +170,13 @@ func checkSchema(t *testing.T, db *database, dsn string) {
 			t.Fatal(err)
 		}
 	}
-	out.Reset()
-	err = migrate.Run[database](ctx, d, []string{"drift"}, cfg)
+	err = migrate.Drift(ctx, db, cfg)
 	if !errors.Is(err, migrate.ErrDrift) {
-		t.Fatalf("want schema drift, got %v\n%s", err, &out)
+		t.Fatalf("want schema drift, got %v", err)
 	}
 	for _, want := range []string{"players.unexpected_column", "darts_game_id", "site_settings.registration"} {
-		if !strings.Contains(out.String(), want) {
-			t.Errorf("drift did not report %s:\n%s", want, &out)
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("drift did not report %s:\n%v", want, err)
 		}
 	}
 }
