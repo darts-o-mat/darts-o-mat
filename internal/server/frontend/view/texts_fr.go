@@ -43,6 +43,11 @@ func (textsFR) ColorName(color string) string {
 func (textsFR) Logout() string          { return "Se déconnecter" }
 func (textsFR) Language() string        { return "Langue" }
 func (textsFR) SoundOn() string         { return "🔊 Son activé" }
+func (textsFR) Caller() string          { return "Annonceur" }
+func (textsFR) CallerOff() string       { return "Annonceur désactivé" }
+func (textsFR) CallerPreview() string   { return "Écouter la voix" }
+func (textsFR) CallerVolume() string    { return "Volume de la voix" }
+func (textsFR) EffectsVolume() string   { return "Volume des effets sonores" }
 func (textsFR) SoundOff() string        { return "🔇 Son désactivé" }
 func (textsFR) SoundBlocked() string    { return "🔈 Cliquer pour activer le son" }
 func (textsFR) AroundTheClock() string  { return "Tour de l’horloge" }
@@ -899,4 +904,3 @@ func (textsFR) AnyDouble() string   { return "Un double" }
 func (textsFR) AnyTriple() string   { return "Un triple" }
 func (textsFR) ScoreHalved() string { return "Total ÷ 2" }
 func (textsFR) Total() string       { return "Total" }
-
