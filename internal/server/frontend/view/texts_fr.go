@@ -454,7 +454,7 @@ func (textsFR) TurnLimit() string   { return "Temps par volée" }
 func (textsFR) NoTurnLimit() string { return "Sans limite" }
 func (textsFR) QuickMatch() string  { return "Partie rapide" }
 func (textsFR) QuickMatchHint() string {
-	return "Jouez contre un adversaire de votre niveau : rejoignez une partie en attente ou attendez un adversaire. Plus la recherche dure, plus l’écart de niveau autorisé augmente. X01 501 avec sortie sur double, tour de l’horloge avec bull final, entraînement par secteurs (simple intérieur, simple extérieur, double, triple, 20 réussites) Cricket standard ou Halve-It : une manche, une minute par volée."
+	return "Jouez contre un adversaire de votre niveau : rejoignez une partie en attente ou attendez un adversaire. Plus la recherche dure, plus l’écart de niveau autorisé augmente. X01 501 avec sortie sur double, tour de l’horloge avec bull final, entraînement par secteurs (simple intérieur, simple extérieur, double, triple, 20 réussites), Cricket standard ou Halve-It : une manche, une minute par volée."
 }
 func (textsFR) FindOpponent() string { return "Trouver un adversaire" }
 func (textsFR) QuickMatchWaiting() string {

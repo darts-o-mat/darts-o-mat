@@ -466,7 +466,7 @@ func (textsDE) TurnLimit() string   { return "Zeit pro Zug" }
 func (textsDE) NoTurnLimit() string { return "Unbegrenzt" }
 func (textsDE) QuickMatch() string  { return "Schnelles Spiel" }
 func (textsDE) QuickMatchHint() string {
-	return "Spielt gegen jemanden, der ungefähr so stark ist wie du: Du trittst einem wartenden Spiel bei oder wartest selbst auf einen Gegner. Je länger die Suche dauert, desto größer darf der Unterschied sein. X01 501 mit Double-Out, Around the Clock mit Bull zum Schluss, Segmenttraining (Innen, Außen, Double, Triple, 20 Treffer) Standard-Cricket oder Halve-It, ein Leg, eine Minute pro Zug."
+	return "Spielt gegen jemanden, der ungefähr so stark ist wie du: Du trittst einem wartenden Spiel bei oder wartest selbst auf einen Gegner. Je länger die Suche dauert, desto größer darf der Unterschied sein. X01 501 mit Double-Out, Around the Clock mit Bull zum Schluss, Segmenttraining (Innen, Außen, Double, Triple, 20 Treffer), Standard-Cricket oder Halve-It, ein Leg, eine Minute pro Zug."
 }
 func (textsDE) FindOpponent() string { return "Gegner suchen" }
 func (textsDE) QuickMatchWaiting() string {

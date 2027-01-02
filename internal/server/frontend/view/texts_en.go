@@ -486,7 +486,7 @@ func (textsEN) TurnLimit() string   { return "Time per turn" }
 func (textsEN) NoTurnLimit() string { return "No limit" }
 func (textsEN) QuickMatch() string  { return "Quick match" }
 func (textsEN) QuickMatchHint() string {
-	return "Plays against someone of about your strength: you join a game that waits, or wait for an opponent yourself. The longer the search takes, the bigger the difference may be. X01 501 with double out, Around the Clock with the bull at the end, segment training (Inner, Outer, Double, Triple, 20 hits) standard Cricket or Halve-It, one leg, a minute per turn."
+	return "Plays against someone of about your strength: you join a game that waits, or wait for an opponent yourself. The longer the search takes, the bigger the difference may be. X01 501 with double out, Around the Clock with the bull at the end, segment training (Inner, Outer, Double, Triple, 20 hits), standard Cricket or Halve-It, one leg, a minute per turn."
 }
 func (textsEN) FindOpponent() string { return "Find an opponent" }
 func (textsEN) QuickMatchWaiting() string {
