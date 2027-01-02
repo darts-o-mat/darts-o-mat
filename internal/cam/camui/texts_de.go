@@ -61,11 +61,16 @@ func (textsDE) CalibratedForOtherSize(size string) string {
 func (t textsDE) SmallFrames(size string) string {
 	return "Die Kamera liefert nur " + size + ", viel weniger als die gewünschte Größe. Oft ist ihre USB-Verbindung zu langsam: steck sie an einen anderen USB-Anschluss oder direkt an den Rechner oder nimm ein anderes Kabel und klicke dann auf „" + t.Reconnect() + "“."
 }
-func (textsDE) Recalibrate() string      { return "Neu kalibrieren" }
-func (textsDE) Calibrate() string        { return "Kalibrieren" }
-func (textsDE) CheckGrid() string        { return "Raster prüfen" }
-func (textsDE) RefineOnly() string       { return "Nur feinkalibrieren" }
-func (textsDE) Remove() string           { return "Entfernen" }
+func (textsDE) Recalibrate() string    { return "Neu kalibrieren" }
+func (textsDE) Calibrate() string      { return "Kalibrieren" }
+func (textsDE) CheckGrid() string      { return "Raster prüfen" }
+func (textsDE) RefineOnly() string     { return "Nur feinkalibrieren" }
+func (textsDE) Remove() string         { return "Entfernen" }
+func (textsDE) OlderDetection() string { return "Älter" }
+func (textsDE) NewerDetection() string { return "Neuer" }
+func (textsDE) DetectionUnavailable() string {
+	return "Diese Erkennung ist nicht mehr verfügbar. darts-o-cam behält pro Board die letzten fünf Erkennungen, bis du das Programm schließt."
+}
 func (textsDE) LatestDetections() string { return "Letzte Erkennungen" }
 func (textsDE) ConfigHint(dir string) string {
 	return "Kalibrierung und Einstellungen liegen auf diesem Rechner in " + dir + " und funktionieren mit jedem darts-o-mat-Server."

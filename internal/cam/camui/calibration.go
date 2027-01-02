@@ -187,6 +187,7 @@ func Check(model CheckModel) m.Component {
 			)
 		}
 		return layout(ctx, t.CheckTitle(model.Name), model.BoardID,
+			parentLink(boardURL(model.BoardID), t.NavCameras()),
 			title(t.CheckHeading(model.Name)),
 			result,
 			backLink(t, boardURL(model.BoardID)),

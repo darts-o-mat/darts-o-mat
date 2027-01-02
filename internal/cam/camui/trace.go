@@ -39,6 +39,7 @@ func TracePage(model TraceModel) m.Component {
 			cameras = append(cameras, traceCamera(t, model.Event.ID, c))
 		}
 		return layout(ctx, t.TraceTitle(), model.Event.BoardID,
+			parentLink(eventURL(model.Event.ID), t.DetectionTitle()),
 			h.H1{Class: "mb-2 font-display text-4xl font-extrabold uppercase tracking-wide text-board-cream"}.With(
 				h.Text(t.TraceTitle()+": "),
 				h.Span{Class: "text-white/40", Text: model.Event.Time},

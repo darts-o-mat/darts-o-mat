@@ -128,7 +128,7 @@ func Overview(model OverviewModel) m.Component {
 			m.If(model.SlowJPEG, notice(t.SlowJPEG(), "border-amber-400/50 bg-amber-400/10 text-amber-200")),
 			cameraList,
 			h.Div{Class: "grid gap-6 md:grid-cols-2"}.With(m.For(model.Cameras, func(c CameraModel) m.Component { return cameraCard(t, c) })),
-			sectionTitle(t.LatestDetections()),
+			h.Div{ID: "events"}.With(sectionTitle(t.LatestDetections())),
 			h.Div{
 				Ext: m.Attrs(
 					htmx.Attrs{Ext: "sse"},
@@ -283,7 +283,7 @@ func Devices(model DevicesModel) m.Component {
 			),
 			m.If(len(model.Devices) == 0 && model.Error == "", notice(t.NoDevices(), "border-amber-400/50 bg-amber-400/10 text-amber-200")),
 			h.Div{Class: "grid gap-6 md:grid-cols-2"}.With(devices...),
-			backLink(t, "/"),
+			backLink(t, boardURL(model.Current)),
 		)
 	})
 }

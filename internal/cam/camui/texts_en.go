@@ -57,11 +57,16 @@ func (textsEN) CalibratedForOtherSize(size string) string {
 func (t textsEN) SmallFrames(size string) string {
 	return "The camera only delivers " + size + ", much less than the wanted size. Often its USB connection is too slow: plug it into another USB port or directly into the computer, or try another cable, then click “" + t.Reconnect() + "”."
 }
-func (textsEN) Recalibrate() string      { return "Calibrate again" }
-func (textsEN) Calibrate() string        { return "Calibrate" }
-func (textsEN) CheckGrid() string        { return "Check the grid" }
-func (textsEN) RefineOnly() string       { return "Fine calibration only" }
-func (textsEN) Remove() string           { return "Remove" }
+func (textsEN) Recalibrate() string    { return "Calibrate again" }
+func (textsEN) Calibrate() string      { return "Calibrate" }
+func (textsEN) CheckGrid() string      { return "Check the grid" }
+func (textsEN) RefineOnly() string     { return "Fine calibration only" }
+func (textsEN) Remove() string         { return "Remove" }
+func (textsEN) OlderDetection() string { return "Older" }
+func (textsEN) NewerDetection() string { return "Newer" }
+func (textsEN) DetectionUnavailable() string {
+	return "This detection is no longer available. Only the last five detections per board are kept while darts-o-cam is running."
+}
 func (textsEN) LatestDetections() string { return "Latest detections" }
 func (textsEN) ConfigHint(dir string) string {
 	return "Calibration and settings are kept on this computer in " + dir + " and work with any darts-o-mat server."

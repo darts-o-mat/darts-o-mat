@@ -65,11 +65,16 @@ func (textsFR) CalibratedForOtherSize(size string) string {
 func (t textsFR) SmallFrames(size string) string {
 	return "La caméra ne fournit que " + size + ", bien moins que la taille demandée. La connexion USB est souvent trop lente : branchez-la sur un autre port USB ou directement sur l’ordinateur, ou essayez un autre câble, puis cliquez sur « " + t.Reconnect() + " »."
 }
-func (textsFR) Recalibrate() string      { return "Recalibrer" }
-func (textsFR) Calibrate() string        { return "Calibrer" }
-func (textsFR) CheckGrid() string        { return "Vérifier la grille" }
-func (textsFR) RefineOnly() string       { return "Affiner la calibration uniquement" }
-func (textsFR) Remove() string           { return "Retirer" }
+func (textsFR) Recalibrate() string    { return "Recalibrer" }
+func (textsFR) Calibrate() string      { return "Calibrer" }
+func (textsFR) CheckGrid() string      { return "Vérifier la grille" }
+func (textsFR) RefineOnly() string     { return "Affiner la calibration uniquement" }
+func (textsFR) Remove() string         { return "Retirer" }
+func (textsFR) OlderDetection() string { return "Plus ancienne" }
+func (textsFR) NewerDetection() string { return "Plus récente" }
+func (textsFR) DetectionUnavailable() string {
+	return "Cette détection n’est plus disponible. darts-o-cam conserve les cinq dernières détections par cible jusqu’à la fermeture du programme."
+}
 func (textsFR) LatestDetections() string { return "Dernières détections" }
 func (textsFR) ConfigHint(dir string) string {
 	return "La calibration et les réglages sont conservés sur cet ordinateur dans " + dir + " et fonctionnent avec n’importe quel serveur darts-o-mat."

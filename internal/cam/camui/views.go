@@ -137,6 +137,12 @@ func badge(text, colors string) m.Component {
 	}
 }
 
+func parentLink(href, label string) m.Component {
+	return h.P{Class: "mb-4"}.With(
+		h.A{Href: href, Class: linkClass, Text: "← " + label},
+	)
+}
+
 func backLink(t Texts, href string) m.Component {
 	return h.P{Class: "mt-6"}.With(
 		h.A{Href: href, Class: linkClass, Text: "← " + t.Back()},

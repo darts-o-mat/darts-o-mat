@@ -93,6 +93,12 @@ func TestEventPages(t *testing.T) {
 		t.Errorf("overview: detection status missing")
 	}
 	code, body = get(t, srv, "/event/1")
+	if !strings.Contains(body, `href="/board/1#events"`) || !strings.Contains(body, `href="/event/2"`) {
+		t.Error("missing links to the list and newer detection")
+	}
+	if _, newer := get(t, srv, "/event/2"); !strings.Contains(newer, `href="/event/1"`) {
+		t.Error("missing link to the older detection")
+	}
 	if code != 200 || !strings.Contains(body, "<svg") || !strings.Contains(body, "97.6") {
 		t.Errorf("event page: %d, sketch or distance missing", code)
 	}
@@ -145,8 +151,10 @@ func TestEventPages(t *testing.T) {
 		}
 	}
 
-	if code, _ := get(t, srv, "/event/99"); code != 404 {
-		t.Errorf("unknown event: %d, want 404", code)
+	for _, path := range []string{"/event/99", "/event/99/trace"} {
+		if code, body := get(t, srv, path); code != 404 || !strings.Contains(body, `href="/board/1#events"`) {
+			t.Errorf("%s: got %d, want 404 with a link to the detections", path, code)
+		}
 	}
 	if code, _ := get(t, srv, "/cam/cam9/calibrate"); code != 404 {
 		t.Errorf("unknown camera: %d, want 404", code)

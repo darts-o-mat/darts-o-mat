@@ -832,11 +832,26 @@ func eventModel(t Texts, e camapp.Event) EventModel {
 	return m
 }
 
+func (ui *UI) eventUnavailable(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	t := T(ctx)
+	boards := ui.app.Boards()
+	board := boards[0].ID
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusNotFound)
+	render(w, r, layout(ctx, t.DetectionTitle(), board,
+		title(t.DetectionTitle()), errorAlert(t.DetectionUnavailable()),
+		sectionTitle(t.LatestDetections()),
+		boardTabs(boards, 0, "#events"),
+		m.If(len(boards) == 1, backLink(t, boardURL(board)+"#events")),
+	))
+}
+
 func (ui *UI) exportEvent(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
 	e, ok := ui.app.Event(id)
 	if !ok {
-		http.NotFound(w, r)
+		ui.eventUnavailable(w, r)
 		return
 	}
 	var buf bytes.Buffer
@@ -856,10 +871,11 @@ func (ui *UI) eventPage(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
 	e, ok := ui.app.Event(id)
 	if !ok {
-		http.NotFound(w, r)
+		ui.eventUnavailable(w, r)
 		return
 	}
-	render(w, r, EventPage(eventModel(T(r.Context()), e)))
+	t := T(r.Context())
+	render(w, r, EventPage(eventModel(t, e), ui.events(t, e.BoardID)))
 }
 
 // eventImage shows a camera's frame after the event, around the tip it found.
@@ -945,12 +961,12 @@ func (ui *UI) tracePage(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
 	e, ok := ui.app.Event(id)
 	if !ok {
-		http.NotFound(w, r)
+		ui.eventUnavailable(w, r)
 		return
 	}
 	t, err := ui.traceFor(id)
 	if errors.Is(err, camapp.ErrNoTrace) {
-		http.NotFound(w, r)
+		ui.eventUnavailable(w, r)
 		return
 	}
 	if err != nil {

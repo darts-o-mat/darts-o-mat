@@ -54,6 +54,9 @@ type Texts interface {
 	RefineOnly() string
 	Remove() string
 	LatestDetections() string
+	OlderDetection() string
+	NewerDetection() string
+	DetectionUnavailable() string
 	ConfigHint(dir string) string
 	ProblemNotConnected() string
 	ProblemMoved() string

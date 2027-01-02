@@ -97,7 +97,7 @@ func reportResult(t Texts, e EventModel) m.Component {
 	return m.Fragment()
 }
 
-func EventPage(model EventModel) m.Component {
+func EventPage(model EventModel, recent []EventModel) m.Component {
 	return m.WithContext(func(ctx context.Context) m.Component {
 		t := T(ctx)
 		heading := model.Label
@@ -172,7 +172,24 @@ func EventPage(model EventModel) m.Component {
 				},
 			))
 		}
+		list := boardURL(model.BoardID) + "#events"
+		var links []m.Component
+		for i, e := range recent {
+			if e.ID != model.ID {
+				continue
+			}
+			if i+1 < len(recent) {
+				links = append(links, h.A{Href: eventURL(recent[i+1].ID), Class: h.Classes(btnSecondary, btnSmall), Text: "← " + t.OlderDetection()})
+			}
+			if i > 0 {
+				links = append(links, h.A{Href: eventURL(recent[i-1].ID), Class: h.Classes(btnSecondary, btnSmall), Text: t.NewerDetection() + " →"})
+			}
+		}
 		return layout(ctx, t.DetectionTitle(), model.BoardID,
+			h.Nav{Class: "mb-4 flex flex-wrap items-center justify-between gap-3"}.With(
+				h.A{Href: list, Class: linkClass, Text: "← " + t.LatestDetections()},
+				h.Div{Class: "flex gap-2"}.With(links...),
+			),
 			h.H1{Class: "mb-4 font-display text-4xl font-extrabold uppercase tracking-wide text-board-cream sm:text-5xl"}.With(
 				h.Span{Class: "text-white/40", Text: model.Time + ": "},
 				h.Text(heading),
@@ -188,7 +205,7 @@ func EventPage(model EventModel) m.Component {
 			m.If(!model.Takeout && !model.Located, notice(t.UnlocatedNotice(), "border-white/15 bg-white/5 text-white/70")),
 			location,
 			h.Div{Class: "grid gap-4 md:grid-cols-3"}.With(frames...),
-			backLink(t, boardURL(model.BoardID)),
+			backLink(t, list),
 		)
 	})
 }

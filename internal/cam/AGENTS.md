@@ -87,6 +87,8 @@ The footer of every page links to the project and shows the version (`internal/c
 
 In the web interface (`internal/cam/camui`):
 
+- Detection pages link to older and newer detections on the same board and back to the live list at `#events`. Once a detection expires, its board is unknown, so the error page offers all boards' lists.
+
 - **One click is the start** (`UI.auto`, `vision.AutoCalibrate`): a calibration begins with "click once into the double of the 20" (session `manual` false; the same still image, the click goes to `/cam/{name}/auto`). The rough calibration is found from it (see [calibration](#calibration)) and fine-calibrated as usual; the result counts if `FoundShare` reaches `vision.MinFoundShare` (0.5, same limit as the page's grid warning), is saved like a clicked one (`UI.store`, the rough points are read off the result, `vision.pointsOf`, so "Fine calibration only" works) and the user lands on the check of the grid. Only the double of the 20: any double would work technically, but the instruction for beginners would get longer.
 - **Fallback:** if the board isn't found or the grid doesn't fit, the session switches to `manual` with the message `ErrAutoFailed` and the wire crossings below; "Click wire crossings by hand instead" (`POST …/manual`) does the same on request, and "Start over" starts again with the one click.
 - **The instruction stays in view** (`stickyBar`): every click loads the page again, and the image is taller than a small window, so the instruction with its buttons is sticky at the top and the redirect after a click or a skip goes to `#frame`, the image: the next target stays readable without scrolling up. "Cancel" leaves the calibration.
