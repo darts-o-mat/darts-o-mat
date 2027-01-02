@@ -131,7 +131,7 @@ func (ui *UI) Routes() http.Handler {
 	r.Get("/devices/snapshot.png", ui.snapshot)
 	r.Post("/devices/refresh", ui.refreshSnapshots)
 	r.Post("/devices/add", ui.addCamera)
-	r.Get("/cam/{name}/frame.png", ui.frame)
+	r.Get("/cam/{name}/preview.mjpeg", ui.preview)
 	r.Get("/cam/{name}/remove", ui.removePage)
 	r.Post("/cam/{name}/remove", ui.removeCamera)
 	r.Get("/cam/{name}/calibrate", ui.calibratePage)
@@ -488,27 +488,6 @@ func (ui *UI) removeCamera(w http.ResponseWriter, r *http.Request) {
 	delete(ui.checks, name)
 	ui.mu.Unlock()
 	http.Redirect(w, r, boardURL(c.BoardID), http.StatusSeeOther)
-}
-
-// frame serves the camera's newest frame, with the board drawn on it if calibrated.
-func (ui *UI) frame(w http.ResponseWriter, r *http.Request) {
-	c, ok := ui.camera(w, r)
-	if !ok {
-		return
-	}
-	img, ok := latest(w, c)
-	if !ok {
-		return
-	}
-	var out image.Image = img
-	if c.Calibrated {
-		if m, err := c.Mapping(); err == nil {
-			if drawn, err := vision.DrawBoard(img, m, color.RGBA{0, 255, 255, 255}); err == nil {
-				out = drawn
-			}
-		}
-	}
-	writePNG(w, out)
 }
 
 func calibrateURL(name string) string {

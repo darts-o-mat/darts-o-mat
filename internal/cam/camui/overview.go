@@ -93,7 +93,9 @@ func Overview(model OverviewModel) m.Component {
 					h.Text(" "),
 					h.Strong{Class: "text-white", Text: t.EmptyBoard()},
 					h.Text(t.CalibrateHintAfter()+" "),
-					h.A{Href: boardURL(model.Current), Class: linkClass, Text: t.RefreshImages()},
+					h.Button{ID: "preview-toggle", Type: h.ButtonButton, Hidden: true, Class: linkClass, Text: t.PausePreview(),
+						Data: h.Data{"pause": t.PausePreview(), "resume": t.ResumePreview()}},
+					h.Script{Src: "/static/preview.js", Defer: true},
 				),
 				h.Form{
 					Method: h.MethodPost,
@@ -143,7 +145,7 @@ func Overview(model OverviewModel) m.Component {
 func cameraCard(t Texts, c CameraModel) m.Component {
 	var preview m.Component = m.Fragment()
 	if c.Open {
-		preview = h.Img{Src: camURL(c.Name, "/frame.png"), Class: "w-full", Alt: t.ImageOf(c.Name)}
+		preview = h.Img{Src: camURL(c.Name, "/preview.mjpeg"), Class: "w-full", Alt: t.ImageOf(c.Name)}
 	}
 	device := c.DeviceName
 	if c.DeviceModel != "" {

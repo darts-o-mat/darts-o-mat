@@ -38,7 +38,8 @@ type Texts interface {
 	CalibrateHintBefore() string
 	EmptyBoard() string
 	CalibrateHintAfter() string
-	RefreshImages() string
+	PausePreview() string
+	ResumePreview() string
 	Reconnect() string
 	ReconnectHint() string
 	ImageOf(name string) string

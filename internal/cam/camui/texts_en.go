@@ -43,7 +43,8 @@ func (textsEN) EmptyBoard() string          { return "empty board" }
 func (textsEN) CalibrateHintAfter() string {
 	return "; then the board's grid lies on its image and the detection uses it right away."
 }
-func (textsEN) RefreshImages() string      { return "Refresh images" }
+func (textsEN) PausePreview() string       { return "Pause preview" }
+func (textsEN) ResumePreview() string      { return "Resume preview" }
 func (textsEN) Reconnect() string          { return "Reconnect cameras" }
 func (textsEN) ReconnectHint() string      { return "After plugging a camera in or out." }
 func (textsEN) ImageOf(name string) string { return "Image of " + name }

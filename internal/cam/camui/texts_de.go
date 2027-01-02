@@ -47,7 +47,8 @@ func (textsDE) EmptyBoard() string          { return "leerem Board" }
 func (textsDE) CalibrateHintAfter() string {
 	return "; danach liegt auf ihrem Bild das Raster des Boards und die Erkennung nutzt sie sofort."
 }
-func (textsDE) RefreshImages() string      { return "Bilder aktualisieren" }
+func (textsDE) PausePreview() string       { return "Vorschau pausieren" }
+func (textsDE) ResumePreview() string      { return "Vorschau fortsetzen" }
 func (textsDE) Reconnect() string          { return "Kameras neu verbinden" }
 func (textsDE) ReconnectHint() string      { return "Nach dem Ein- oder Ausstecken einer Kamera." }
 func (textsDE) ImageOf(name string) string { return "Bild von " + name }

@@ -51,7 +51,8 @@ func (textsFR) EmptyBoard() string          { return "cible vide" }
 func (textsFR) CalibrateHintAfter() string {
 	return ". La grille de la cible se superposera à son image et la détection l’utilisera immédiatement."
 }
-func (textsFR) RefreshImages() string      { return "Actualiser les images" }
+func (textsFR) PausePreview() string       { return "Mettre l’aperçu en pause" }
+func (textsFR) ResumePreview() string      { return "Reprendre l’aperçu" }
 func (textsFR) Reconnect() string          { return "Reconnecter les caméras" }
 func (textsFR) ReconnectHint() string      { return "Après avoir branché ou débranché une caméra." }
 func (textsFR) ImageOf(name string) string { return "Image de " + name }
