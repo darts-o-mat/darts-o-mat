@@ -50,13 +50,16 @@ func (c *Controller) renderHome(w http.ResponseWriter, r *http.Request, status i
 	case "around-the-clock":
 		rules := segmenttraining.ClockSettings()
 		m.Settings.Rules = &rules
+	case "halve-it":
+		rules := segmenttraining.HalveItSettings()
+		m.Settings.Rules = &rules
 	case "shanghai":
 		if rules := m.Settings.Rules.(*segmenttraining.Settings); !rules.Shanghai {
 			shanghai := segmenttraining.ShanghaiSettings()
 			m.Settings.Rules = &shanghai
 		}
 	default:
-		if rules, ok := m.Settings.Rules.(*segmenttraining.Settings); ok && rules.Shanghai && submitted == nil {
+		if rules, ok := m.Settings.Rules.(*segmenttraining.Settings); ok && rules.PointsScoring() && submitted == nil {
 			m.Settings.Rules = service.DefaultSettings(mode).Rules
 		}
 	}
@@ -283,7 +286,7 @@ func gameFromForm(r *http.Request) (game.Game, error) {
 	case game.ModeSegmentTraining:
 		goal := r.FormValue("hits")
 		var hits int
-		if goal != "all" && goal != "sequence" && goal != "shanghai" {
+		if goal != "all" && goal != "sequence" && goal != "shanghai" && goal != "halve-it" {
 			n, err := strconv.Atoi(goal)
 			if err != nil {
 				return g, fmt.Errorf("%w: invalid hits", service.ErrInvalid)
@@ -307,6 +310,10 @@ func gameFromForm(r *http.Request) (game.Game, error) {
 		if goal == "shanghai" {
 			shanghai := segmenttraining.ShanghaiSettings()
 			rules = &shanghai
+		}
+		if goal == "halve-it" {
+			halveIt := segmenttraining.HalveItSettings()
+			rules = &halveIt
 		}
 		for name, dst := range map[string]*int{"first": &rules.First, "last": &rules.Last, "after_hits": &rules.AfterHits} {
 			if value := r.FormValue(name); value != "" {

@@ -10,6 +10,15 @@ import (
 func Aim(s Settings, st State, playerID int64) throw.Dart {
 	p, _ := st.Player(playerID)
 	aim := p.Target.Aim()
+	if s.HalveIt {
+		switch {
+		case p.Target.Number == dartboard.BullNumber:
+			aim.Segment = dartboard.Bullseye
+		case p.Target.Number != 0:
+			aim.Segment = dartboard.Triple
+		}
+		return aim
+	}
 	if !s.Shanghai || aim.Number == 0 {
 		return aim
 	}

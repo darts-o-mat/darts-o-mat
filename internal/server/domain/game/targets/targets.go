@@ -9,7 +9,8 @@ import (
 	"github.com/sj14/darts-o-mat/internal/server/domain/throw"
 )
 
-// Target specifies a number and optionally a required segment.
+// Target specifies a number and optionally a required segment. Number zero with
+// Double or Triple means any field of that type; an empty Target means no target.
 type Target struct {
 	Number  uint8             `json:"number"`
 	Segment dartboard.Segment `json:"segment"`
@@ -23,11 +24,25 @@ func (t Target) Aim() throw.Dart {
 	} else if segment == dartboard.NoSegment {
 		segment = dartboard.Single
 	}
-	return throw.Dart{Number: t.Number, Segment: segment}
+	number := t.Number
+	if number == 0 && (segment == dartboard.Double || segment == dartboard.Triple) {
+		number = 20
+	}
+	return throw.Dart{Number: number, Segment: segment}
 }
 
 // Hit reports whether the dart hit the target.
 func (t Target) Hit(d throw.Dart) bool {
+	if t.Number == 0 {
+		switch t.Segment {
+		case dartboard.Double:
+			return d.Segment == dartboard.Double || d.Segment == dartboard.Bullseye
+		case dartboard.Triple:
+			return d.Segment == dartboard.Triple
+		default:
+			return false
+		}
+	}
 	if d.Number != t.Number {
 		return false
 	}
@@ -93,13 +108,15 @@ const (
 	Hits Score = iota
 	DistinctTargets
 	Steps
-	Shanghai
+	Points
 )
 
 type Rules struct {
-	Goal   int
-	Score  Score
-	Target func(Position, *turn.Turn) Target
+	Goal        int
+	Score       Score
+	Shanghai    bool // single, double and triple in one visit win immediately
+	HalveOnMiss bool // settle a missed visit before choosing the winner
+	Target      func(Position, *turn.Turn) Target
 	// Advance returns the next position after a hit. By default a hit moves one step.
 	Advance func(progress int, segment dartboard.Segment) int
 }
@@ -135,6 +152,8 @@ type Turn struct {
 	From, Target Target
 	Points       int
 	Shanghai     bool
+	Total        int
+	Halved       bool
 }
 
 type Results struct {
@@ -168,7 +187,7 @@ func (r Rules) recordHit(p *Player, field Target, d throw.Dart) int {
 		p.Progress++
 	case Steps:
 		p.Progress = p.steps
-	case Shanghai:
+	case Points:
 		p.Progress += int(d.Score())
 	case DistinctTargets:
 		if p.seen == nil {
@@ -207,6 +226,24 @@ func (r Rules) PlayLog(playerIDs []int64, log turn.Log) (Results, error) {
 			return cmp.Compare(st.Players[b].Progress, st.Players[a].Progress)
 		})
 	}
+	if r.HalveOnMiss {
+		t.OnTurnEnd = func() {
+			p := &st.Players[t.Player]
+			var visit *Turn
+			if t.Dart > 0 {
+				visit = &st.Turns[len(st.Turns)-1]
+			}
+			if visit == nil || visit.Points == 0 {
+				p.Progress = (p.Progress + 1) / 2
+				if visit != nil {
+					visit.Halved = true
+				}
+			}
+			if visit != nil {
+				visit.Total = p.Progress
+			}
+		}
+	}
 	err := log.Replay(t, func(d throw.Dart) {
 		p := &st.Players[t.Player]
 		cur := turn.RecordDart(t, &st.Turns, p.PlayerID, d)
@@ -221,9 +258,9 @@ func (r Rules) PlayLog(playerIDs []int64, log turn.Log) (Results, error) {
 		if hit {
 			shared += r.recordHit(p, cur.Target, d)
 			cur.Target = target(t.Player)
-			if r.Score == Shanghai {
+			if r.Score == Points {
 				cur.Points += int(d.Score())
-				if len(cur.Darts) == turn.DartsPerTurn {
+				if r.Shanghai && len(cur.Darts) == turn.DartsPerTurn {
 					multipliers := cur.HitMultipliers()
 					cur.Shanghai = multipliers[1] && multipliers[2] && multipliers[3]
 				}
@@ -235,6 +272,9 @@ func (r Rules) PlayLog(playerIDs []int64, log turn.Log) (Results, error) {
 				t.Finish()
 				return
 			}
+		}
+		if r.HalveOnMiss {
+			cur.Total = p.Progress
 		}
 		t.Advance()
 	})

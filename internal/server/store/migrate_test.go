@@ -61,17 +61,26 @@ func TestClockTrainingUpgrade(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			cfg.Skip = []string{clockTraining}
+			cfg.Skip = migrationsFrom(t, d.Name(), clockTraining)
 			if err := migrate.Up(ctx, db, cfg); err != nil {
 				t.Fatal(err)
 			}
 			st := &Store{db: db}
 			create := func() game.Game {
 				g := game.Game{Settings: game.Settings{Mode: game.ModeSegmentTraining, Rules: &segmenttraining.Settings{Double: true, Hits: 10}}.WithDefaults()}
-				if err := st.CreateGame(ctx, &g); err != nil {
+				// Insert only columns present in the historical schema. The current
+				// model may contain fields from migrations that have not run yet.
+				err := db.DB().QueryRowContext(ctx, `INSERT INTO game_settings_segment_training
+                    ("inner", "outer", "single", "double", "triple", "any", "hits")
+                    VALUES (false, false, false, true, false, false, 10) RETURNING id`).Scan(&g.SettingsID)
+				if err != nil {
 					t.Fatal(err)
 				}
-				return g
+				row := gameRow(g)
+				if err := db.Games.Insert(ctx, &row); err != nil {
+					t.Fatal(err)
+				}
+				return game.Game(row)
 			}
 			training := create()
 			clock := create()
@@ -329,16 +338,9 @@ func testAntColumnTypesUpgrade(t *testing.T, d dialect.Dialect, history string) 
 	check(err)
 	t.Cleanup(func() { db.Close() })
 	const columnTypes = "20261215000000"
-	const fillStats = "20261216000000"
-	const fillColorsAndNumbers = "20261216000001"
-	const segmentTraining = "20261216000002"
-	const trainingDisciplines = "20261217000000"
-	const finishSequence = "20261217000001"
-	const targetAttempts = "20261217000002"
-	const trainingShanghai = "20261217000003"
 	cfg, err := migrationConfig(d.Name())
 	check(err)
-	versions := []string{columnTypes, fillStats, fillColorsAndNumbers, segmentTraining, trainingDisciplines, finishSequence, targetAttempts, trainingShanghai, clockTraining}
+	versions := migrationsFrom(t, d.Name(), columnTypes)
 	cfg.Skip = versions
 	check(migrate.Up(ctx, db, cfg))
 	old := &Store{db: db}
@@ -429,4 +431,21 @@ func testAntColumnTypesUpgrade(t *testing.T, d dialect.Dialect, history string) 
 	if next := createAccount(t, st, "next"); next.ID <= deleted.ID {
 		t.Fatalf("account ID %d reused a deleted ID", next.ID)
 	}
+}
+
+// Upgrade fixtures stop at their historical schema, even when new migrations are added.
+func migrationsFrom(t *testing.T, engine, first string) []string {
+	t.Helper()
+	files, err := fs.Glob(migrationFiles, "migrations/"+engine+"/versions/*/*.up.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var versions []string
+	for _, file := range files {
+		version, _, _ := strings.Cut(path.Base(file), "_")
+		if version >= first {
+			versions = append(versions, version)
+		}
+	}
+	return versions
 }

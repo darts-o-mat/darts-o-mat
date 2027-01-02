@@ -18,10 +18,16 @@ import (
 // highest round limit and a minute per turn.
 func QuickSettings(mode game.Mode, discipline game.Discipline) game.Settings {
 	s := DefaultSettings(mode)
-	if mode == game.ModeSegmentTraining && discipline == game.TrainingClock {
-		clock := segmenttraining.ClockSettings()
-		s.Rules = &clock
-		s.Discipline = game.TrainingClock
+	if mode == game.ModeSegmentTraining {
+		switch discipline {
+		case game.TrainingClock:
+			rules := segmenttraining.ClockSettings()
+			s.Rules = &rules
+		case game.TrainingHalveIt:
+			rules := segmenttraining.HalveItSettings()
+			s.Rules = &rules
+		}
+		s.Discipline = game.DisciplineOf(mode, s.Rules)
 	}
 	s.TurnSeconds = 60
 	return s

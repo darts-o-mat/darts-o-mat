@@ -56,6 +56,7 @@ func quickMatch(t Texts, boards []board.Board) m.Component {
 				h.Option{Value: new(string(game.ModeX01)), Text: "X01"},
 				h.Option{Value: new(string(game.ModeSegmentTraining) + ":" + string(game.TrainingClock)), Text: t.AroundTheClock()},
 				h.Option{Value: new(string(game.ModeSegmentTraining)), Text: t.SegmentTraining()},
+				h.Option{Value: new(string(game.ModeSegmentTraining) + ":" + string(game.TrainingHalveIt)), Text: t.HalveIt()},
 				h.Option{Value: new(string(game.ModeCricket)), Text: t.Cricket()},
 			),
 			boardSelect(t, boards, false),
@@ -101,6 +102,7 @@ func lobbyFilter(f service.LobbyFilter) m.Component {
 				filterSelect(t, "all_targets", t.TrainingAll(), string(rules.AllTargets), yesNoOptions(t)),
 				filterSelect(t, "finish_sequence", t.TrainingFinishSequence(), string(rules.FinishSequence), yesNoOptions(t)),
 				filterSelect(t, "shanghai", t.Shanghai(), string(rules.Shanghai), yesNoOptions(t)),
+				filterSelect(t, "halve_it", t.HalveIt(), string(rules.HalveIt), yesNoOptions(t)),
 				filterSelect(t, "multiplier_skips", t.FilterSkips(), string(rules.MultiplierSkips), yesNoOptions(t)),
 			)
 		case service.CricketFilter:
@@ -212,12 +214,12 @@ func lobbyRow(ctx context.Context, l service.OpenLobby, boards []board.Board) m.
 	}
 	detail += " · " + t.PlayersOfSeats(len(l.Joined), l.Seats) + " · " + waiting(t, l)
 	var badges m.Component = m.Fragment()
-	if l.BoardOnly || l.Settings.BullOff || l.Settings.TurnSeconds > 0 || l.Settings.RoundLimit < game.MaxRoundLimit {
+	if limit := settingsRoundLimit(l.Settings); l.BoardOnly || l.Settings.BullOff || l.Settings.TurnSeconds > 0 || limit < game.MaxRoundLimit {
 		badges = h.Div{Class: "mt-1 flex flex-wrap gap-1.5"}.With(
 			m.If(l.BoardOnly, statusBadge("📷 "+t.BoardRequired(), "bg-board-green/25 text-emerald-300")),
 			m.If(l.Settings.BullOff, statusBadge(t.BullOff(), "bg-board-red/25 text-red-300")),
 			m.If(l.Settings.TurnSeconds > 0, statusBadge(t.TurnTime(l.Settings.TurnSeconds), "bg-white/10 text-white/60")),
-			m.If(l.Settings.RoundLimit < game.MaxRoundLimit, statusBadge(t.MaxRounds(l.Settings.RoundLimit), "bg-white/10 text-white/60")),
+			m.If(limit < game.MaxRoundLimit, statusBadge(t.MaxRounds(limit), "bg-white/10 text-white/60")),
 		)
 	}
 	var boardField m.Component

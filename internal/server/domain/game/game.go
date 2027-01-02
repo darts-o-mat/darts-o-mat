@@ -65,6 +65,7 @@ const (
 	TrainingClock    Discipline = "around_the_clock"
 	TrainingSequence Discipline = "sequence"
 	TrainingShanghai Discipline = "shanghai"
+	TrainingHalveIt  Discipline = "halve_it"
 )
 
 // Settings are how a game is played: the mode with its settings, legs, sets, bulling

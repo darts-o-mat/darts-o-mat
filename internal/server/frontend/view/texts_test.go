@@ -13,10 +13,10 @@ var sameAsEnglish = map[i18n.Lang][]string{
 	i18n.German: {
 		"Double", "NavBoards", "AroundTheClock", "Cricket", "CricketStandard", "CricketCutThroat", "CricketFifteenToTwenty", "CricketTenToTwenty", "FormMPR", "MPR", "Marks", "SetN", "LegN", "Checkout", "Single", "Triple", "Bull", "Bullseye", "Darts",
 		"Board", "ColorName", "Difference", "Finish", "Legs", "Name", "Server", "Sets", "ProjectPage", "AdminTitle", "AdminsTitle", "AccountsTitle", "AdminBadge",
-		"PresenceOnline", "PresenceOffline", "DisciplineStandard", "Bot", "Shanghai", "Live",
+		"PresenceOnline", "PresenceOffline", "DisciplineStandard", "Bot", "Shanghai", "HalveIt", "Live",
 	},
 	i18n.French: {
-		"AdminTitle", "Bull", "Bullseye", "ColorName", "Cricket", "CricketCutThroat", "CricketFifteenToTwenty", "CricketStandard", "CricketTenToTwenty", "Difference", "DisciplineStandard", "Disciplines", "Double", "FormMPR", "GameFormat", "Incognito", "Invitations", "MPR", "Points", "ProjectPageURL", "SetN", "Sets", "Shanghai", "Triple",
+		"Total", "AdminTitle", "Bull", "Bullseye", "ColorName", "Cricket", "CricketCutThroat", "CricketFifteenToTwenty", "CricketStandard", "CricketTenToTwenty", "Difference", "DisciplineStandard", "Disciplines", "Double", "FormMPR", "GameFormat", "Incognito", "Invitations", "MPR", "Points", "ProjectPageURL", "SetN", "Sets", "Shanghai", "HalveIt", "Triple",
 	},
 }
 

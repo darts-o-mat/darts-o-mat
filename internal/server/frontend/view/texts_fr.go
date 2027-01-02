@@ -89,7 +89,7 @@ func (textsFR) LandingFeatureText(i int) string {
 		"Un programme ou un conteneur, avec SQLite pour la maison ou PostgreSQL pour davantage de joueurs. Vos parties et vos données restent chez vous.",
 		"Sous licence AGPL-3.0. Aucun abonnement, aucun compte auprès d’un service tiers.",
 		"darts-o-cam détecte les fléchettes avec des caméras abordables autour de la cible et les inscrit dans la partie en cours.",
-		"X01, tour de l’horloge, Cricket et entraînement par secteurs, manches et sets, tournois à élimination directe ou toutes rondes, amis, invités, adversaires virtuels pour s’entraîner et statistiques.",
+		"X01, tour de l’horloge, Cricket, Halve-It et entraînement par secteurs, manches et sets, tournois à élimination directe ou toutes rondes, amis, invités, adversaires virtuels pour s’entraîner et statistiques.",
 	}[i%4]
 }
 func (textsFR) ProjectPage() string { return "Téléchargements" }
@@ -454,7 +454,7 @@ func (textsFR) TurnLimit() string   { return "Temps par volée" }
 func (textsFR) NoTurnLimit() string { return "Sans limite" }
 func (textsFR) QuickMatch() string  { return "Partie rapide" }
 func (textsFR) QuickMatchHint() string {
-	return "Jouez contre un adversaire de votre niveau : rejoignez une partie en attente ou attendez un adversaire. Plus la recherche dure, plus l’écart de niveau autorisé augmente. X01 501 avec sortie sur double, tour de l’horloge avec bull final, entraînement par secteurs (simple intérieur, simple extérieur, double, triple, 20 réussites) ou Cricket standard : une manche, une minute par volée."
+	return "Jouez contre un adversaire de votre niveau : rejoignez une partie en attente ou attendez un adversaire. Plus la recherche dure, plus l’écart de niveau autorisé augmente. X01 501 avec sortie sur double, tour de l’horloge avec bull final, entraînement par secteurs (simple intérieur, simple extérieur, double, triple, 20 réussites), Cricket standard ou Halve-It : une manche, une minute par volée."
 }
 func (textsFR) FindOpponent() string { return "Trouver un adversaire" }
 func (textsFR) QuickMatchWaiting() string {
@@ -779,7 +779,7 @@ func (textsFR) TrainingPresets() string     { return "Entraînements prédéfini
 func (textsFR) TrainingDoublesOnly() string { return "Doubles uniquement" }
 func (textsFR) TrainingTriplesOnly() string { return "Triples uniquement" }
 func (textsFR) SegmentTrainingDescription() string {
-	return "Entraîne-toi sur des zones précises ou joue à Around the Clock ou à Shanghai."
+	return "Entraîne-toi sur des zones précises ou joue à Around the Clock, à Shanghai ou à Halve-It."
 }
 func (textsFR) AnyField() string               { return "Tout secteur" }
 func (textsFR) Inner() string                  { return "Intérieur" }
@@ -889,3 +889,18 @@ func (textsFR) LimitTraining() string {
 func (textsFR) LimitShanghai() string { return "Le meilleur score gagne." }
 
 func (textsFR) LimitFree() string { return "La séance se termine sans vainqueur." }
+
+func (textsFR) HalveIt() string { return "Halve-It" }
+func (textsFR) HalveItDescription() string {
+	return "Huit cibles. Une volée sans réussite divise votre total par deux."
+}
+func (textsFR) HalveItRules() string {
+	return "Départ à zéro. Lancez trois fléchettes par tour sur le 20, le 16, un double, le 17, un triple, le 18, le 19, puis le bull. Seules les fléchettes sur la cible du tour ajoutent leurs points. Les deux bulls comptent au dernier tour ; le bullseye compte aussi comme double. Après un tour sans réussite, divisez le total par deux, arrondi à l’entier supérieur. Le plus grand total après huit tours remporte la manche."
+}
+func (textsFR) HalveItExample() string {
+	return "Exemple : vous avez 33 points et ratez la cible avec les trois fléchettes. Votre total passe à 17. Une réussite suffit à éviter la pénalité ; chaque réussite ajoute ses points habituels."
+}
+func (textsFR) AnyDouble() string   { return "Un double" }
+func (textsFR) AnyTriple() string   { return "Un triple" }
+func (textsFR) ScoreHalved() string { return "Total ÷ 2" }
+func (textsFR) Total() string       { return "Total" }

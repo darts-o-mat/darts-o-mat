@@ -330,3 +330,31 @@ func TestStartFormSummaries(t *testing.T) {
 		}
 	}
 }
+
+func TestHalveItFromForm(t *testing.T) {
+	t.Parallel()
+	r := httptest.NewRequest(http.MethodPost, "/games?mode=segment_training&hits=halve-it&legs=2&sets=1&round_limit=100", nil)
+	g, err := gameFromForm(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Settings = g.Settings.WithDefaults()
+	if g.Mode != game.ModeSegmentTraining || !g.Rules.(*segmenttraining.Settings).HalveIt || g.Legs != 2 {
+		t.Fatalf("settings: %+v", g.Settings)
+	}
+	if err := g.Settings.Validate(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestHalveItPresetPage(t *testing.T) {
+	t.Parallel()
+	site := newBotSite(t)
+	response := site.do(http.MethodGet, "/?mode=segment_training&preset=halve-it", nil)
+	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `name="hits" value="halve-it"`) {
+		t.Fatalf("Halve-It preset response: %d", response.Code)
+	}
+	if strings.Contains(response.Body.String(), `name="first"`) {
+		t.Fatal("Halve-It exposes a configurable sequence")
+	}
+}

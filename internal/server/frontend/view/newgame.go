@@ -7,6 +7,7 @@ import (
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
 	"github.com/sj14/darts-o-mat/internal/server/domain/player"
 	"github.com/sj14/darts-o-mat/internal/server/domain/tournament"
@@ -166,7 +167,12 @@ func SettingsSummary(s game.Settings, section string) m.Component {
 		if s.TurnSeconds > 0 {
 			parts = append(parts, t.TurnTime(s.TurnSeconds))
 		}
-		return h.Text(strings.Join(parts, " · "))
+		standard := strings.Join(parts, " · ")
+		parts[0] = t.MaxRounds(segmenttraining.HalveItRounds)
+		return m.Fragment(
+			h.Span{Class: "group-has-[input[value=halve-it]]/start:hidden", Text: standard},
+			h.Span{Class: "hidden group-has-[input[value=halve-it]]/start:inline", Text: strings.Join(parts, " · ")},
+		)
 	})
 }
 
@@ -215,10 +221,10 @@ func moreOptions(t Texts, model HomeModel) h.Details {
 					h.P{Class: h.Classes(hintClass, "hidden group-has-[:checked:not([value='0'])]/turn:block"), Text: t.TurnLimitHint(game.MaxSkips)},
 				)),
 			),
-			fieldset(t.RoundLimit(),
+			h.Div{Class: "group-has-[input[value=halve-it]]/start:hidden"}.With(fieldset(t.RoundLimit(),
 				chips(numberChoices("round_limit", roundLimits, s.RoundLimit)),
 				roundHint(t, s),
-			),
+			)),
 		),
 	)
 }

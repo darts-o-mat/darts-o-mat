@@ -229,12 +229,12 @@ func dartInput(v service.GameView, action string) m.Component {
 		t := T(ctx)
 		goal := currentTarget(v)
 		target := goal.Number
-		if target == 0 {
+		if target == 0 || isHalveIt(v.Game.Rules) {
 			return keypad(v, action)
 		} else {
 			multipliers := multiplierButtons(v.Game.Rules, goal)
 			hitLabel := t.Hit()
-			if isShanghai(v.Game.Rules) {
+			if pointsTraining(v.Game.Rules) {
 				hitLabel = "S" + targetLabel(t, target)
 			}
 			var multiplierKeys m.Component = m.Fragment()

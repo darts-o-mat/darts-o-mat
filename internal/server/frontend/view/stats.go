@@ -243,19 +243,24 @@ func statsFilterLink(url string, selected bool, label string) m.Component {
 }
 
 func targetStats(t Texts, s stats.TargetStats, filter stats.Filter) m.Component {
+	bestLeg := filter.Discipline != game.TrainingHalveIt
+	title := t.SegmentTraining()
+	if !bestLeg {
+		title = t.HalveIt()
+	}
 	return h.Div{}.With(
-		h.H3{Class: labelClass, Text: t.SegmentTraining()},
-		h.Div{Class: "mb-3 grid grid-cols-3 gap-2"}.With(
+		h.H3{Class: labelClass, Text: title},
+		h.Div{Class: h.Classes("mb-3 grid gap-2", h.ClassIf(bestLeg, "grid-cols-3"), h.ClassIf(!bestLeg, "grid-cols-2"))}.With(
 			statTile(t.Percent(s.HitRate), t.HitRate()),
 			statTile(strconv.Itoa(s.Games), t.Games()),
-			statTile(orDash(s.BestLeg > 0, strconv.Itoa(s.BestLeg)), t.BestLeg()),
+			m.If(bestLeg, statTile(orDash(s.BestLeg > 0, strconv.Itoa(s.BestLeg)), t.BestLeg())),
 		),
 		h.Dl{Class: "divide-y divide-white/5 text-sm"}.With(
 			statRow(t.GamesWinsLegs(), strconv.Itoa(s.Games)+" / "+strconv.Itoa(s.Wins)+" / "+strconv.Itoa(s.Legs)),
 			m.If(s.Sets > 0, statRow(t.SetsWonLabel(), strconv.Itoa(s.Sets))),
 			m.If(s.Tournaments > 0, statRow(t.TournamentsWon(), strconv.Itoa(s.Tournaments)+" / "+strconv.Itoa(s.TournamentWins))),
 			statRow(t.DartsHits(), strconv.Itoa(s.Darts)+" / "+strconv.Itoa(s.Hits)),
-			statRow(t.BestLeg(), orDash(s.BestLeg > 0, t.NDarts(s.BestLeg))),
+			m.If(bestLeg, statRow(t.BestLeg(), orDash(s.BestLeg > 0, t.NDarts(s.BestLeg)))),
 			statRow(t.AvgLegTime(), orDash(s.AvgLeg > 0, clock(s.AvgLeg))),
 			statRow(t.AvgGameTime(), orDash(s.AvgGame > 0, clock(s.AvgGame))),
 			m.If(filter.Opponents == stats.AgainstPeople, statRow(t.LeftEarly(), strconv.Itoa(s.GamesLeft)+" / "+strconv.Itoa(s.TournamentsLeft))),

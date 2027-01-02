@@ -81,11 +81,14 @@ var modes = map[Mode]mode{
 		aim: func(r Rules, st State, playerID int64) throw.Dart {
 			return segmenttraining.Aim(*r.(*segmenttraining.Settings), st.(segmenttraining.State), playerID)
 		},
-		disciplines: []Discipline{TrainingClock, TrainingSequence, TrainingDoubles, TrainingTriples, TrainingShanghai},
+		disciplines: []Discipline{TrainingClock, TrainingSequence, TrainingDoubles, TrainingTriples, TrainingShanghai, TrainingHalveIt},
 		discipline: func(r Rules) Discipline {
 			s := r.(*segmenttraining.Settings)
 			if s.IsClock() {
 				return TrainingClock
+			}
+			if s.HalveIt {
+				return TrainingHalveIt
 			}
 			if s.Shanghai {
 				return TrainingShanghai

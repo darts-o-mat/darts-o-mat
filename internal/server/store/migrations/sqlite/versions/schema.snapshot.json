@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "sqlite",
-  "latest": "20261217000004_clock_training",
+  "latest": "20261217000005_halve_it_training",
   "tables": [
     {
       "name": "accounts",
@@ -412,6 +412,11 @@
         },
         {
           "name": "finish_sequence",
+          "type": "boolean",
+          "default": "false"
+        },
+        {
+          "name": "halve_it",
           "type": "boolean",
           "default": "false"
         },

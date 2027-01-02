@@ -162,8 +162,19 @@ func boardTargetsOf(v service.GameView, p progress) []boardGoal {
 		}
 		return open
 	}
-	if target := currentTarget(v); target.Number != 0 {
+	target := currentTarget(v)
+	if target.Number != 0 {
 		return []boardGoal{target}
+	}
+	if target.Segment == dartboard.Double || target.Segment == dartboard.Triple {
+		var goals []boardGoal
+		for number := uint8(1); number <= 20; number++ {
+			goals = append(goals, boardGoal{Number: number, Segment: target.Segment})
+		}
+		if target.Segment == dartboard.Double {
+			goals = append(goals, boardGoal{Number: dartboard.BullNumber, Segment: dartboard.Bullseye})
+		}
+		return goals
 	}
 	return nil
 }

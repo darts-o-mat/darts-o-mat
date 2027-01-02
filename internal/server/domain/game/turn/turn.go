@@ -249,6 +249,9 @@ type Turn struct {
 	Records []Record
 	// OnLegStart is called when the next leg starts, so the game mode resets the scores.
 	OnLegStart func()
+	// OnTurnEnd settles a visit before choosing its winner or next player. It runs
+	// once, including visits ended by a skip, leave or early takeout.
+	OnTurnEnd func()
 	// OnLeave is called after a player left the game (not while bulling off, nor while a
 	// won leg waits for the takeout) and returns the player who wins the leg now, -1 for
 	// nobody. Only a mode in which the others' points decide the leg needs it (cricket);
@@ -329,6 +332,9 @@ func (t *Turn) Leader(compare func(a, b int) int) int {
 // in a mode without a winner. Otherwise the next player throws: on a board after the
 // takeout (wait), else at once.
 func (t *Turn) endTurn(wait bool) {
+	if !t.Waiting() && t.OnTurnEnd != nil {
+		t.OnTurnEnd()
+	}
 	next := nextPlayer
 	if t.Round == t.roundLimit && t.lastOfRound() {
 		if t.OnRoundLimit == nil {
