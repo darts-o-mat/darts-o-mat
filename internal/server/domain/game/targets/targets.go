@@ -273,7 +273,9 @@ func (r Rules) PlayLog(playerIDs []int64, log turn.Log) (Results, error) {
 				return
 			}
 		}
-		cur.Total = p.Progress
+		if r.HalveOnMiss {
+			cur.Total = p.Progress
+		}
 		t.Advance()
 	})
 	if err != nil {

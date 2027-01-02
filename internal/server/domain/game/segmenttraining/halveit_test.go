@@ -1,9 +1,11 @@
 package segmenttraining
 
 import (
+	"encoding/json"
 	"errors"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/targets"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/sj14/darts-o-mat/internal/common/dartboard"
@@ -267,5 +269,31 @@ func TestHalveItSettingsAreFixed(t *testing.T) {
 		if s.Validate() == nil {
 			t.Errorf("accepted custom Halve-It rules: %+v", s)
 		}
+	}
+}
+
+// Total is Halve-It's running total. Other target games keep their visits as they
+// were: one won with the leg's last dart must not carry a total (it would hold the
+// progress up to the previous dart, the finish returns before the assignment).
+func TestTotalStaysWithHalveIt(t *testing.T) {
+	t.Parallel()
+	settings := Settings{Double: true, Hits: 3, First: 9, Last: 9}
+	st, err := Play(settings, []int64{1}, []throw.Dart{
+		{Number: 9, Segment: dartboard.Double},
+		{Number: 9, Segment: dartboard.Double},
+		{Number: 9, Segment: dartboard.Double},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !st.GameOver {
+		t.Fatalf("three hits did not win the leg: %+v", st)
+	}
+	b, err := json.Marshal(st.Turns)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), `"total"`) {
+		t.Errorf("a training game's visits carry total: %s", b)
 	}
 }
