@@ -86,7 +86,7 @@ func (s Settings) PointsScoring() bool { return s.Shanghai || s.HalveIt }
 
 func (s Settings) HasHitGoal() bool { return !s.AllTargets && !s.FinishSequence && !s.PointsScoring() }
 
-func (s Settings) WholeNumberTargets() bool { return s.Any || s.Shanghai }
+func (s Settings) WholeNumberTargets() bool { return s.Any || s.PointsScoring() }
 
 func (s Settings) TargetOrder() string {
 	if s.PointsScoring() {

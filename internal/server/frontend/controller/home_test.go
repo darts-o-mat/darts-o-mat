@@ -358,3 +358,14 @@ func TestHalveItPresetPage(t *testing.T) {
 		t.Fatal("Halve-It exposes a configurable sequence")
 	}
 }
+
+func TestHalveItPresetAfterBusyPlayer(t *testing.T) {
+	t.Parallel()
+	site := newBotSite(t)
+	form := url.Values{"mode": {"segment_training"}, "hits": {"halve-it"}}
+	response := site.do(http.MethodPost, "/games", form)
+	if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), `id="training"`) ||
+		strings.Contains(response.Body.String(), `name="first"`) {
+		t.Fatalf("expected the fixed Halve-It form after a failed submission, status %d", response.Code)
+	}
+}

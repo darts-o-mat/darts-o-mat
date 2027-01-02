@@ -41,7 +41,12 @@ func IsQuickMatch(g game.Game) bool {
 
 func isQuick(s game.Settings, l game.Lobby) bool {
 	s.SettingsID = 0
-	return l.Seats == 2 && !l.BoardOnly && reflect.DeepEqual(s, QuickSettings(s.Mode, s.Discipline))
+	quick := QuickSettings(s.Mode, s.Discipline)
+	if s.Discipline == game.TrainingHalveIt {
+		// The fixed route always takes eight rounds regardless of the stored limit.
+		s.RoundLimit = quick.RoundLimit
+	}
+	return l.Seats == 2 && !l.BoardOnly && reflect.DeepEqual(s, quick)
 }
 
 // QuickMatch puts the account's own player into a quick match of the mode, on the board if

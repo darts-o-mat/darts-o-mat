@@ -108,12 +108,12 @@ func (f SegmentTrainingFilter) Match(r game.Rules) bool {
 	}
 	return (f.First == 0 || f.First == rules.Start()) && (f.Last == 0 || f.Last == rules.End()) &&
 		(f.Order == "" || f.Order == order) && (f.Change == "" || f.Change == change) &&
-		f.Personal.matches(rules.Personal) && f.Bull.matches(rules.Bull) &&
+		f.Personal.matches(rules.Personal) && f.Bull.matches(rules.Bull || rules.HalveIt) &&
 		f.AllTargets.matches(rules.AllTargets) && f.FinishSequence.matches(rules.FinishSequence) &&
 		f.MultiplierSkips.matches(rules.MultiplierSkips) && f.Shanghai.matches(rules.Shanghai) && f.HalveIt.matches(rules.HalveIt) &&
 		f.Inner.matches(rules.Inner) && f.Outer.matches(rules.Outer) &&
 		f.Single.matches(rules.Single) && f.Any.matches(rules.WholeNumberTargets()) &&
-		f.Double.matches(rules.Double) && f.Triple.matches(rules.Triple) &&
+		f.Double.matches(rules.Double || rules.HalveIt) && f.Triple.matches(rules.Triple || rules.HalveIt) &&
 		(f.Hits == 0 || (rules.HasHitGoal() && rules.Hits == f.Hits))
 }
 

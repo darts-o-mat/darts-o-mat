@@ -121,3 +121,32 @@ func TestHalveItQuickMatchAndFilter(t *testing.T) {
 		t.Fatalf("filter: %+v", f)
 	}
 }
+
+func TestHalveItQuickMatchIgnoresStoredLimit(t *testing.T) {
+	t.Parallel()
+	g := game.Game{Settings: QuickSettings(game.ModeSegmentTraining, game.TrainingHalveIt), Lobby: game.Lobby{Seats: 2}}
+	g.RoundLimit = 20
+	if !IsQuickMatch(g) {
+		t.Error("stored round limit excluded a Halve-It quick match")
+	}
+	g.Settings = QuickSettings(game.ModeSegmentTraining, game.StandardDiscipline)
+	g.RoundLimit = 20
+	if IsQuickMatch(g) {
+		t.Error("ordinary training must respect the round limit")
+	}
+}
+
+func TestHalveItLobbyTargetFilters(t *testing.T) {
+	t.Parallel()
+	lobby := OpenLobby{Settings: QuickSettings(game.ModeSegmentTraining, game.TrainingHalveIt)}
+	for _, field := range []string{"bull", "double", "triple", "any"} {
+		query := url.Values{"mode": {"segment_training"}, "halve_it": {"yes"}, field: {"yes"}}
+		if !LobbyFilterFromQuery(query).Match(lobby) {
+			t.Errorf("%s=yes excluded Halve-It", field)
+		}
+		query.Set(field, "no")
+		if LobbyFilterFromQuery(query).Match(lobby) {
+			t.Errorf("%s=no included Halve-It", field)
+		}
+	}
+}

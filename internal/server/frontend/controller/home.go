@@ -155,7 +155,7 @@ func (c *Controller) createGame(w http.ResponseWriter, r *http.Request) {
 	}
 	var submitted *game.Settings
 	rules, training := g.Rules.(*segmenttraining.Settings)
-	if errors.Is(err, segmenttraining.ErrFinishSequence) || (training && rules.Shanghai) {
+	if errors.Is(err, segmenttraining.ErrFinishSequence) || (training && rules.PointsScoring()) {
 		submitted = &g.Settings
 	}
 	c.renderHome(w, r, http.StatusBadRequest, game.Mode(r.FormValue("mode")), c.offerRetry(r, err, alertOf(err, msg)), submitted)
