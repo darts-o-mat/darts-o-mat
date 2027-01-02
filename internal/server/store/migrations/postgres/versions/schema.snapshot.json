@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "20261217000005_halve_it",
+  "latest": "20261217000005_halve_it_training",
   "tables": [
     {
       "name": "accounts",
@@ -368,22 +368,6 @@
       }
     },
     {
-      "name": "game_settings_halve_it",
-      "columns": [
-        {
-          "name": "id",
-          "type": "bigint",
-          "identity": true
-        }
-      ],
-      "primaryKey": {
-        "name": "game_settings_halve_it_pkey",
-        "columns": [
-          "id"
-        ]
-      }
-    },
-    {
       "name": "game_settings_segment_training",
       "columns": [
         {
@@ -428,6 +412,11 @@
         },
         {
           "name": "finish_sequence",
+          "type": "boolean",
+          "default": "false"
+        },
+        {
+          "name": "halve_it",
           "type": "boolean",
           "default": "false"
         },

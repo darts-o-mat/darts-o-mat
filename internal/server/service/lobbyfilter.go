@@ -6,7 +6,6 @@ import (
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
-	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
 	"github.com/sj14/darts-o-mat/internal/server/domain/tournament"
@@ -61,10 +60,6 @@ func (f X01Filter) Match(r game.Rules) bool {
 	return ok && (f.StartScore == 0 || rules.StartScore == f.StartScore) && (f.OutMode == 0 || rules.OutMode == f.OutMode)
 }
 
-type HalveItFilter struct{}
-
-func (HalveItFilter) Match(r game.Rules) bool { _, ok := r.(*halveit.Settings); return ok }
-
 // CricketFilter narrows down the settings of cricket.
 type CricketFilter struct {
 	Variant cricket.Variant // 0 for any
@@ -84,10 +79,10 @@ const (
 
 // SegmentTrainingFilter narrows down the settings of segment training.
 type SegmentTrainingFilter struct {
-	Personal, Bull, AllTargets, FinishSequence, MultiplierSkips, Shanghai Choice
-	First, Last                                                           int
-	Order                                                                 string
-	Change                                                                string // "round" or the number of hits
+	Personal, Bull, AllTargets, FinishSequence, MultiplierSkips, Shanghai, HalveIt Choice
+	First, Last                                                                    int
+	Order                                                                          string
+	Change                                                                         string // "round" or the number of hits
 
 	Inner  Choice // the inner single field
 	Outer  Choice // the outer single field
@@ -115,7 +110,7 @@ func (f SegmentTrainingFilter) Match(r game.Rules) bool {
 		(f.Order == "" || f.Order == order) && (f.Change == "" || f.Change == change) &&
 		f.Personal.matches(rules.Personal) && f.Bull.matches(rules.Bull) &&
 		f.AllTargets.matches(rules.AllTargets) && f.FinishSequence.matches(rules.FinishSequence) &&
-		f.MultiplierSkips.matches(rules.MultiplierSkips) && f.Shanghai.matches(rules.Shanghai) &&
+		f.MultiplierSkips.matches(rules.MultiplierSkips) && f.Shanghai.matches(rules.Shanghai) && f.HalveIt.matches(rules.HalveIt) &&
 		f.Inner.matches(rules.Inner) && f.Outer.matches(rules.Outer) &&
 		f.Single.matches(rules.Single) && f.Any.matches(rules.WholeNumberTargets()) &&
 		f.Double.matches(rules.Double) && f.Triple.matches(rules.Triple) &&
@@ -124,7 +119,6 @@ func (f SegmentTrainingFilter) Match(r game.Rules) bool {
 
 // rulesFilters read the filter of a mode's settings from the query, one per mode.
 var rulesFilters = map[game.Mode]func(url.Values) RulesFilter{
-	game.ModeHalveIt: func(url.Values) RulesFilter { return HalveItFilter{} },
 	game.ModeX01: func(q url.Values) RulesFilter {
 		var f X01Filter
 		if n, err := strconv.ParseUint(q.Get("start_score"), 10, 64); err == nil {
@@ -150,6 +144,7 @@ var rulesFilters = map[game.Mode]func(url.Values) RulesFilter{
 			AllTargets: choiceFrom(q.Get("all_targets")), FinishSequence: choiceFrom(q.Get("finish_sequence")),
 			MultiplierSkips: choiceFrom(q.Get("multiplier_skips")),
 			Shanghai:        choiceFrom(q.Get("shanghai")),
+			HalveIt:         choiceFrom(q.Get("halve_it")),
 			Inner:           choiceFrom(q.Get("inner")), Outer: choiceFrom(q.Get("outer")),
 			Single: choiceFrom(q.Get("single")), Any: choiceFrom(q.Get("any")),
 			Double: choiceFrom(q.Get("double")), Triple: choiceFrom(q.Get("triple")),

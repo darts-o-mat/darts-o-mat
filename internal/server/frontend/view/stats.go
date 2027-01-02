@@ -48,10 +48,7 @@ func Stats(user string, summaries []stats.Summary, filter stats.Filter) m.Compon
 				))
 			}
 			if showMode(filter.Mode, game.ModeSegmentTraining) && s.SegmentTraining.Any() {
-				figures = append(figures, targetStats(t, t.SegmentTraining(), s.SegmentTraining, filter))
-			}
-			if showMode(filter.Mode, game.ModeHalveIt) && s.HalveIt.Any() {
-				figures = append(figures, targetStats(t, t.HalveIt(), s.HalveIt, filter))
+				figures = append(figures, targetStats(t, s.SegmentTraining, filter))
 			}
 			if showMode(filter.Mode, game.ModeCricket) && s.Cricket.Any() {
 				figures = append(figures, h.Div{}.With(
@@ -162,7 +159,6 @@ func modeFilter(t Texts, f stats.Filter) m.Component {
 		statsFilterLink(statsURL(stats.Filter{Mode: game.ModeX01, Opponents: f.Opponents}), f.Mode == game.ModeX01, "X01"),
 		statsFilterLink(statsURL(stats.Filter{Mode: stats.TargetTraining, Opponents: f.Opponents}), f.ShowsTargetTraining(), t.TargetTraining()),
 		statsFilterLink(statsURL(stats.Filter{Mode: game.ModeCricket, Opponents: f.Opponents}), f.Mode == game.ModeCricket, t.Cricket()),
-		statsFilterLink(statsURL(stats.Filter{Mode: game.ModeHalveIt, Opponents: f.Opponents}), f.Mode == game.ModeHalveIt, t.HalveIt()),
 		statsFilterLink(statsURL(stats.Filter{Mode: game.ModeFreeThrow, Opponents: f.Opponents}), f.Mode == game.ModeFreeThrow, t.FreeThrow()),
 	)
 }
@@ -246,20 +242,25 @@ func statsFilterLink(url string, selected bool, label string) m.Component {
 	}
 }
 
-func targetStats(t Texts, title string, s stats.TargetStats, filter stats.Filter) m.Component {
+func targetStats(t Texts, s stats.TargetStats, filter stats.Filter) m.Component {
+	bestLeg := filter.Discipline != game.TrainingHalveIt
+	title := t.SegmentTraining()
+	if !bestLeg {
+		title = t.HalveIt()
+	}
 	return h.Div{}.With(
 		h.H3{Class: labelClass, Text: title},
-		h.Div{Class: "mb-3 grid grid-cols-3 gap-2"}.With(
+		h.Div{Class: h.Classes("mb-3 grid gap-2", h.ClassIf(bestLeg, "grid-cols-3"), h.ClassIf(!bestLeg, "grid-cols-2"))}.With(
 			statTile(t.Percent(s.HitRate), t.HitRate()),
 			statTile(strconv.Itoa(s.Games), t.Games()),
-			statTile(orDash(s.BestLeg > 0, strconv.Itoa(s.BestLeg)), t.BestLeg()),
+			m.If(bestLeg, statTile(orDash(s.BestLeg > 0, strconv.Itoa(s.BestLeg)), t.BestLeg())),
 		),
 		h.Dl{Class: "divide-y divide-white/5 text-sm"}.With(
 			statRow(t.GamesWinsLegs(), strconv.Itoa(s.Games)+" / "+strconv.Itoa(s.Wins)+" / "+strconv.Itoa(s.Legs)),
 			m.If(s.Sets > 0, statRow(t.SetsWonLabel(), strconv.Itoa(s.Sets))),
 			m.If(s.Tournaments > 0, statRow(t.TournamentsWon(), strconv.Itoa(s.Tournaments)+" / "+strconv.Itoa(s.TournamentWins))),
 			statRow(t.DartsHits(), strconv.Itoa(s.Darts)+" / "+strconv.Itoa(s.Hits)),
-			statRow(t.BestLeg(), orDash(s.BestLeg > 0, t.NDarts(s.BestLeg))),
+			m.If(bestLeg, statRow(t.BestLeg(), orDash(s.BestLeg > 0, t.NDarts(s.BestLeg)))),
 			statRow(t.AvgLegTime(), orDash(s.AvgLeg > 0, clock(s.AvgLeg))),
 			statRow(t.AvgGameTime(), orDash(s.AvgGame > 0, clock(s.AvgGame))),
 			m.If(filter.Opponents == stats.AgainstPeople, statRow(t.LeftEarly(), strconv.Itoa(s.GamesLeft)+" / "+strconv.Itoa(s.TournamentsLeft))),

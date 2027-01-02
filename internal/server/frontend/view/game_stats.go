@@ -6,7 +6,6 @@ import (
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/freethrow"
-	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
 	"github.com/sj14/darts-o-mat/internal/server/domain/player"
@@ -49,11 +48,6 @@ func gameStats(ctx context.Context, v service.GameView) m.Component {
 			addPlayer(ps.PlayerID, values...)
 		}
 	case segmenttraining.State:
-		headings = append(headings, scoreHeading(t.Darts()), scoreHeading(t.Hits()), scoreHeading(t.HitRate()))
-		for _, ps := range st.Players {
-			addPlayer(ps.PlayerID, strconv.Itoa(ps.Stats.Darts), strconv.Itoa(ps.Stats.Hits), t.Percent(ps.Stats.HitRate))
-		}
-	case halveit.State:
 		headings = append(headings, scoreHeading(t.Darts()), scoreHeading(t.Hits()), scoreHeading(t.HitRate()))
 		for _, ps := range st.Players {
 			addPlayer(ps.PlayerID, strconv.Itoa(ps.Stats.Darts), strconv.Itoa(ps.Stats.Hits), t.Percent(ps.Stats.HitRate))

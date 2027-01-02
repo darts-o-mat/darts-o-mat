@@ -7,7 +7,6 @@ import (
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/freethrow"
-	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
 	"github.com/skudra-go/ant"
@@ -61,27 +60,6 @@ var modeTables = map[game.Mode]modeTable{
 		},
 		load: func(ctx context.Context, db *database, by map[int64][]*game.Settings) error {
 			rows, err := listRows(ctx, db.Cricket.Where(ant.In(&cricketCols.ID, settingsIDs(by)...)))
-			if err != nil {
-				return err
-			}
-			for _, r := range rows {
-				for _, s := range by[r.ID] {
-					settings := r.Settings
-					s.Rules = &settings
-				}
-			}
-			return nil
-		},
-	},
-	game.ModeHalveIt: {
-		table: "game_settings_halve_it",
-		save: func(ctx context.Context, db *database, s *game.Settings) (int64, error) {
-			row := halveItRow{}
-			err := db.HalveIt.Insert(ctx, &row)
-			return row.ID, err
-		},
-		load: func(ctx context.Context, db *database, by map[int64][]*game.Settings) error {
-			rows, err := listRows(ctx, db.HalveIt.Where(ant.In(&halveItCols.ID, settingsIDs(by)...)))
 			if err != nil {
 				return err
 			}
@@ -155,15 +133,6 @@ type cricketRow struct {
 
 func (cricketRow) Configure(b *ant.ModelBuilder[cricketRow]) {
 	b.Table("game_settings_cricket")
-}
-
-type halveItRow struct {
-	ID int64
-	halveit.Settings
-}
-
-func (halveItRow) Configure(b *ant.ModelBuilder[halveItRow]) {
-	b.Table("game_settings_halve_it")
 }
 
 type freeThrowRow struct {

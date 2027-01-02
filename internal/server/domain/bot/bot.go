@@ -99,7 +99,6 @@ var strengthSpreads = []int{
 // marks per round in cricket; worked out by TestStrengths (legs alone per spread, at most
 // 200 darts each), which also checks them.
 var strengths = map[game.Mode][]float64{
-	game.ModeHalveIt: {0.92, 0.89, 0.87, 0.83, 0.8, 0.76, 0.73, 0.69, 0.65, 0.63, 0.56, 0.45, 0.33, 0.31, 0.23, 0.17, 0.13, 0.07},
 	game.ModeX01:     {125.49, 112.97, 102.56, 94.62, 87.52, 83.29, 75.23, 70.27, 65.51, 61.4, 54.76, 41.53, 34.93, 26.82, 21.95, 16.74, 12.78, 11.18},
 	game.ModeCricket: {5.92, 5.39, 4.79, 4.42, 4.06, 3.73, 3.44, 3.19, 3, 2.75, 2.38, 1.78, 1.39, 1.1, 0.76, 0.62, 0.48, 0.36},
 	// Segment training: the share of hits of the target field.

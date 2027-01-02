@@ -6,7 +6,6 @@ import (
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/freethrow"
-	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/turn"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
@@ -42,13 +41,6 @@ type mode struct {
 }
 
 var modes = map[Mode]mode{
-	ModeHalveIt: {
-		rules: func() Rules { return &halveit.Settings{} },
-		play: func(r Rules, ids []int64, log turn.Log) (State, error) {
-			return halveit.PlayLog(*r.(*halveit.Settings), ids, log)
-		},
-		aim: func(r Rules, st State, id int64) throw.Dart { return halveit.Aim(st.(halveit.State)) },
-	},
 	ModeX01: {
 		rules: func() Rules { return &x01.Settings{} },
 		play: func(r Rules, playerIDs []int64, log turn.Log) (State, error) {
@@ -89,11 +81,14 @@ var modes = map[Mode]mode{
 		aim: func(r Rules, st State, playerID int64) throw.Dart {
 			return segmenttraining.Aim(*r.(*segmenttraining.Settings), st.(segmenttraining.State), playerID)
 		},
-		disciplines: []Discipline{TrainingClock, TrainingSequence, TrainingDoubles, TrainingTriples, TrainingShanghai},
+		disciplines: []Discipline{TrainingClock, TrainingSequence, TrainingDoubles, TrainingTriples, TrainingShanghai, TrainingHalveIt},
 		discipline: func(r Rules) Discipline {
 			s := r.(*segmenttraining.Settings)
 			if s.IsClock() {
 				return TrainingClock
+			}
+			if s.HalveIt {
+				return TrainingHalveIt
 			}
 			if s.Shanghai {
 				return TrainingShanghai

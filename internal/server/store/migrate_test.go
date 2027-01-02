@@ -69,10 +69,19 @@ func TestClockTrainingUpgrade(t *testing.T) {
 			st := &Store{db: db}
 			create := func() game.Game {
 				g := game.Game{Settings: game.Settings{Mode: game.ModeSegmentTraining, Rules: &segmenttraining.Settings{Double: true, Hits: 10}}.WithDefaults()}
-				if err := st.CreateGame(ctx, &g); err != nil {
+				// Insert only columns present in the historical schema. The current
+				// model may contain fields from migrations that have not run yet.
+				err := db.DB().QueryRowContext(ctx, `INSERT INTO game_settings_segment_training
+                    ("inner", "outer", "single", "double", "triple", "any", "hits")
+                    VALUES (false, false, false, true, false, false, 10) RETURNING id`).Scan(&g.SettingsID)
+				if err != nil {
 					t.Fatal(err)
 				}
-				return g
+				row := gameRow(g)
+				if err := db.Games.Insert(ctx, &row); err != nil {
+					t.Fatal(err)
+				}
+				return game.Game(row)
 			}
 			training := create()
 			clock := create()

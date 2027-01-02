@@ -343,9 +343,6 @@ func tournamentStatsRow(ctx context.Context, t Texts, settings game.Settings, s 
 	case game.ModeCricket:
 		record = s.Cricket.Record
 		scores = []string{orDash(s.Cricket.Darts > 0, t.Decimal(s.Cricket.MPR))}
-	case game.ModeHalveIt:
-		record = s.HalveIt.Record
-		scores = []string{orDash(s.HalveIt.Darts > 0, t.Percent(s.HalveIt.HitRate))}
 	case game.ModeSegmentTraining:
 		record = s.SegmentTraining.Record
 		scores = []string{orDash(s.SegmentTraining.Darts > 0, t.Percent(s.SegmentTraining.HitRate))}

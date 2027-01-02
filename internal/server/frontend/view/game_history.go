@@ -9,7 +9,6 @@ import (
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/freethrow"
-	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/turn"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
@@ -71,17 +70,29 @@ func gameHistory(ctx context.Context, v service.GameView, end, size int, preserv
 			)
 		}
 	case segmenttraining.State:
-		shanghai := isShanghai(v.Game.Rules)
+		points := pointsTraining(v.Game.Rules)
+		halveIt := isHalveIt(v.Game.Rules)
 		heading := texts.Hits()
-		if shanghai {
+		if points {
 			heading = texts.Points()
 		}
 		scores = []string{heading, texts.Target()}
+		if halveIt {
+			scores = append(scores, texts.Total())
+		}
 		for _, tr := range slices.Backward(st.Turns[start:end]) {
-			addVisit(tr.Visit,
-				h.Td{Class: "py-2 text-right", Text: strconv.Itoa(targetVisitScore(tr, shanghai))},
+			value := strconv.Itoa(targetVisitScore(tr, points))
+			if halveIt {
+				value = halveItVisitValue(texts, tr)
+			}
+			cells := []m.Component{
+				h.Td{Class: h.Classes("py-2 text-right", h.ClassIf(tr.Halved, "text-red-400")), Text: value},
 				h.Td{Class: "py-2 text-right"}.With(historyTarget(texts, tr)),
-			)
+			}
+			if halveIt {
+				cells = append(cells, h.Td{Class: "py-2 text-right", Text: strconv.Itoa(tr.Total)})
+			}
+			addVisit(tr.Visit, cells...)
 		}
 	case cricket.State:
 		// Cut-throat points went to the opponents, so don't highlight them.
@@ -98,15 +109,6 @@ func gameHistory(ctx context.Context, v service.GameView, end, size int, preserv
 					Class: h.ClassIf(tr.Points > 0 && !cutThroat, "font-number text-lg font-extrabold text-amber-300"),
 					Text:  strconv.Itoa(tr.Points),
 				}),
-			)
-		}
-	case halveit.State:
-		scores = []string{texts.Target(), texts.Points(), texts.Total()}
-		for _, tr := range slices.Backward(st.Turns[start:end]) {
-			addVisit(tr.Visit,
-				h.Td{Class: "py-2 text-right", Text: halveItTargetName(texts, tr.Target)},
-				h.Td{Class: h.Classes("py-2 text-right", h.ClassIf(tr.Halved, "text-red-300")), Text: halveItVisitValue(texts, tr)},
-				h.Td{Class: "py-2 text-right", Text: strconv.Itoa(tr.Total)},
 			)
 		}
 	case freethrow.State:
@@ -208,7 +210,7 @@ func historyTarget(texts Texts, t segmenttraining.Turn) m.Component {
 	if t.Shanghai {
 		return h.Span{Class: "rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-pub-950", Text: texts.Shanghai() + "!"}
 	}
-	if t.Target.Number == 0 {
+	if t.Target == (segmenttraining.Target{}) {
 		return h.Span{Class: "rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-pub-950", Text: texts.Finished()}
 	}
 	if t.From.Number != 0 && t.Target != t.From {

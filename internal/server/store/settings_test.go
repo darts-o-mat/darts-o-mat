@@ -7,7 +7,6 @@ import (
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/freethrow"
-	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
 )
@@ -41,7 +40,6 @@ func TestModeSettingsTables(t *testing.T) {
 		AfterHits: 2, Bull: true, MultiplierSkips: true,
 	}
 	e := create(game.Settings{Mode: game.ModeSegmentTraining, Legs: base.Legs, Sets: base.Sets, Rules: &training})
-	h := create(game.Settings{Mode: game.ModeHalveIt, Legs: base.Legs, Sets: base.Sets, Rules: &halveit.Settings{}})
 	shared := create(a.Settings) // takes over a's row
 
 	for _, tt := range []struct {
@@ -62,7 +60,6 @@ func TestModeSettingsTables(t *testing.T) {
 			r, ok := g.Rules.(*segmenttraining.Settings)
 			return ok && *r == training
 		}},
-		{h.ID, func(g game.Game) bool { _, ok := g.Rules.(*halveit.Settings); return ok && g.SettingsID != 0 }},
 		{shared.ID, func(g game.Game) bool {
 			r, ok := g.Rules.(*x01.Settings)
 			return ok && r.StartScore == 501 && g.SettingsID == a.SettingsID

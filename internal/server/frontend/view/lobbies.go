@@ -56,8 +56,8 @@ func quickMatch(t Texts, boards []board.Board) m.Component {
 				h.Option{Value: new(string(game.ModeX01)), Text: "X01"},
 				h.Option{Value: new(string(game.ModeSegmentTraining) + ":" + string(game.TrainingClock)), Text: t.AroundTheClock()},
 				h.Option{Value: new(string(game.ModeSegmentTraining)), Text: t.SegmentTraining()},
+				h.Option{Value: new(string(game.ModeSegmentTraining) + ":" + string(game.TrainingHalveIt)), Text: t.HalveIt()},
 				h.Option{Value: new(string(game.ModeCricket)), Text: t.Cricket()},
-				h.Option{Value: new(string(game.ModeHalveIt)), Text: t.HalveIt()},
 			),
 			boardSelect(t, boards, false),
 			h.Button{Type: h.ButtonSubmit, Class: btnPrimary, Text: t.FindOpponent()},
@@ -102,6 +102,7 @@ func lobbyFilter(f service.LobbyFilter) m.Component {
 				filterSelect(t, "all_targets", t.TrainingAll(), string(rules.AllTargets), yesNoOptions(t)),
 				filterSelect(t, "finish_sequence", t.TrainingFinishSequence(), string(rules.FinishSequence), yesNoOptions(t)),
 				filterSelect(t, "shanghai", t.Shanghai(), string(rules.Shanghai), yesNoOptions(t)),
+				filterSelect(t, "halve_it", t.HalveIt(), string(rules.HalveIt), yesNoOptions(t)),
 				filterSelect(t, "multiplier_skips", t.FilterSkips(), string(rules.MultiplierSkips), yesNoOptions(t)),
 			)
 		case service.CricketFilter:
@@ -132,7 +133,6 @@ func lobbyFilter(f service.LobbyFilter) m.Component {
 					{string(game.ModeX01), "X01"},
 					{string(game.ModeSegmentTraining), t.TargetTraining()},
 					{string(game.ModeCricket), t.Cricket()},
-					{string(game.ModeHalveIt), t.HalveIt()},
 				}),
 				modeFields,
 				filterSelect(t, "legs", t.Legs(), filterValue(f.Legs), numberOptions(1, 5)),

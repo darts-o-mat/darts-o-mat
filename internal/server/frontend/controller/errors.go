@@ -37,6 +37,9 @@ func errorText(t view.Texts, err error) (string, bool) {
 	if errors.Is(err, segmenttraining.ErrFinishSequence) {
 		return t.TrainingSequenceRequirements(), true
 	}
+	if errors.Is(err, segmenttraining.ErrHalveIt) {
+		return t.HalveItRules(), true
+	}
 	if errors.Is(err, segmenttraining.ErrShanghai) {
 		return t.ShanghaiRequirements(), true
 	}

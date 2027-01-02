@@ -7,6 +7,7 @@ import (
 
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/x01"
 	"github.com/sj14/darts-o-mat/internal/server/domain/player"
 	"github.com/sj14/darts-o-mat/internal/server/domain/tournament"
@@ -63,7 +64,6 @@ func newGame(model HomeModel) m.Component {
 					modeTile(game.ModeX01, model.Mode, "X01", t.X01Description(), "501"),
 					modeTile(game.ModeSegmentTraining, model.Mode, t.TargetTraining(), t.SegmentTrainingDescription(), "T20"),
 					modeTile(game.ModeCricket, model.Mode, t.Cricket(), t.CricketDescription(), t.CricketFifteenToTwenty()),
-					modeTile(game.ModeHalveIt, model.Mode, t.HalveIt(), t.HalveItDescription(), "½"),
 					modeTile(game.ModeFreeThrow, model.Mode, t.FreeThrow(), t.FreeThrowDescription(), "∞"),
 				),
 				startForm(t, model),
@@ -104,9 +104,6 @@ func startForm(t Texts, model HomeModel) m.Component {
 				choice("from_ten", "yes", cricketNumbersName(t, true)+" + "+t.Bull()+" (Tactics)", r.FromTen),
 			)),
 		)
-	case game.ModeHalveIt:
-		title = t.HalveIt()
-		rules = ruleHelp(t, t.HalveItRules(), t.HalveItExample(), t.RoundLimitHint())
 	case game.ModeFreeThrow:
 		title = t.FreeThrow()
 		rules = m.Fragment()
@@ -170,7 +167,12 @@ func SettingsSummary(s game.Settings, section string) m.Component {
 		if s.TurnSeconds > 0 {
 			parts = append(parts, t.TurnTime(s.TurnSeconds))
 		}
-		return h.Text(strings.Join(parts, " · "))
+		standard := strings.Join(parts, " · ")
+		parts[0] = t.MaxRounds(segmenttraining.HalveItRounds)
+		return m.Fragment(
+			h.Span{Class: "group-has-[input[value=halve-it]]/start:hidden", Text: standard},
+			h.Span{Class: "hidden group-has-[input[value=halve-it]]/start:inline", Text: strings.Join(parts, " · ")},
+		)
 	})
 }
 
@@ -199,7 +201,7 @@ func boardChoice(t Texts, boards []service.BoardView) m.Component {
 // Show non-default settings immediately. Closed details still submit their fields.
 func moreOptions(t Texts, model HomeModel) h.Details {
 	s := model.Settings
-	open := s.BullOff || s.TurnSeconds != 0 || s.RoundLimit != service.DefaultSettings(s.Mode).RoundLimit
+	open := s.BullOff || s.TurnSeconds != 0 || s.RoundLimit != game.MaxRoundLimit
 	return h.Details{Open: open}.With(
 		settingsSummary(t, s, "options"),
 		h.Div{Class: "mt-5 flex flex-col gap-5"}.With(
@@ -219,11 +221,10 @@ func moreOptions(t Texts, model HomeModel) h.Details {
 					h.P{Class: h.Classes(hintClass, "hidden group-has-[:checked:not([value='0'])]/turn:block"), Text: t.TurnLimitHint(game.MaxSkips)},
 				)),
 			),
-			m.If(s.Mode != game.ModeHalveIt, fieldset(t.RoundLimit(),
+			h.Div{Class: "group-has-[input[value=halve-it]]/start:hidden"}.With(fieldset(t.RoundLimit(),
 				chips(numberChoices("round_limit", roundLimits, s.RoundLimit)),
 				roundHint(t, s),
 			)),
-			m.If(s.Mode == game.ModeHalveIt, h.Input{Type: h.InputHidden, Name: "round_limit", Value: new(strconv.Itoa(s.RoundLimit))}),
 		),
 	)
 }
@@ -255,8 +256,6 @@ func participants(t Texts, model HomeModel) m.Component {
 func roundHint(t Texts, s game.Settings) m.Component {
 	tie := " " + t.RoundLimitHint()
 	switch s.Mode {
-	case game.ModeHalveIt:
-		return h.P{Class: hintClass, Text: t.LimitShanghai() + tie}
 	case game.ModeFreeThrow:
 		return h.P{Class: hintClass, Text: t.LimitFree()}
 	case game.ModeCricket:

@@ -804,7 +804,7 @@ func (textsDE) TrainingDoublesOnly() string { return "Nur Double" }
 func (textsDE) TrainingTriplesOnly() string { return "Nur Triple" }
 
 func (textsDE) SegmentTrainingDescription() string {
-	return "Trainiere gezielt einzelne Felder oder spiele Around the Clock und Shanghai."
+	return "Trainiere gezielt einzelne Felder oder spiele Around the Clock, Shanghai und Halve-It."
 }
 
 func (textsDE) AnyField() string { return "Beliebig" }

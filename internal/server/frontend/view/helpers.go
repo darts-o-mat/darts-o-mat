@@ -21,7 +21,6 @@ import (
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/cricket"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/freethrow"
-	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/targets"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game/turn"
@@ -156,6 +155,13 @@ func trainingChangeLabel(t Texts, steps int) string {
 }
 
 func trainingDetails(t Texts, rules *segmenttraining.Settings) string {
+	if rules.HalveIt {
+		var route []string
+		for _, target := range segmenttraining.HalveItTargets() {
+			route = append(route, targetName(t, target))
+		}
+		return strings.Join(route, " · ")
+	}
 	if rules.Shanghai {
 		return fmt.Sprintf("%d–%d", rules.Start(), rules.End())
 	}
@@ -245,6 +251,9 @@ func shortModeName(t Texts, g game.Settings) string {
 		return fmt.Sprintf("%d %s", r.StartScore, outModeLabel(r.OutMode))
 	case game.ModeSegmentTraining:
 		r := g.Rules.(*segmenttraining.Settings)
+		if r.HalveIt {
+			return t.HalveIt()
+		}
 		if r.Shanghai {
 			return t.Shanghai()
 		}
@@ -262,8 +271,6 @@ func shortModeName(t Texts, g game.Settings) string {
 			label += ", " + t.CricketTenToTwenty()
 		}
 		return label
-	case game.ModeHalveIt:
-		return t.HalveIt()
 	case game.ModeFreeThrow:
 		return t.FreeThrow()
 	}
@@ -311,15 +318,28 @@ func currentTarget(v service.GameView) boardGoal {
 }
 
 func targetName(t Texts, field targets.Target) string {
+	if field.Number == 0 {
+		if field.Segment == dartboard.Double {
+			return t.AnyDouble()
+		}
+		if field.Segment == dartboard.Triple {
+			return t.AnyTriple()
+		}
+	}
 	if field.Number == dartboard.BullNumber {
 		return targetLabel(t, field.Number)
 	}
 	return segmentName(t, field.Segment) + " " + targetLabel(t, field.Number)
 }
 
-func isShanghai(r game.Rules) bool {
+func isHalveIt(r game.Rules) bool {
 	s, ok := r.(*segmenttraining.Settings)
-	return ok && s.Shanghai
+	return ok && s.HalveIt
+}
+
+func pointsTraining(r game.Rules) bool {
+	s, ok := r.(*segmenttraining.Settings)
+	return ok && s.PointsScoring()
 }
 
 func multiplierButtons(r game.Rules, goal boardGoal) bool {
@@ -327,7 +347,7 @@ func multiplierButtons(r game.Rules, goal boardGoal) bool {
 		return false
 	}
 	rules, ok := r.(*segmenttraining.Settings)
-	return ok && (rules.MultiplierSkips || rules.Shanghai)
+	return ok && (rules.MultiplierSkips || rules.PointsScoring())
 }
 
 func gameURL(id int64, suffix string) string {
@@ -387,18 +407,18 @@ func playerLines(t Texts, v service.GameView, p progress) []playerLine {
 				caption = segmentName(t, ps.Target.Segment)
 			}
 			score := fmt.Sprintf("%d/%d", ps.Hits, goal)
-			if rules.Shanghai {
+			if rules.PointsScoring() {
 				score, scoreLabel = strconv.Itoa(ps.Points), t.Points()
+			}
+			if rules.HalveIt {
+				value, caption = strconv.Itoa(ps.Points), t.Points()
+				score, scoreLabel = orDash(ps.Stats.Darts > 0, t.Percent(ps.Stats.HitRate)), t.HitRate()
 			}
 			lines = append(lines, playerLine{ps.PlayerID, ps.Sets, ps.SetLegs, value, caption, score, scoreLabel, ps.Left})
 		}
 	case cricket.State:
 		for _, ps := range st.Players {
 			lines = append(lines, playerLine{ps.PlayerID, ps.Sets, ps.SetLegs, strconv.Itoa(ps.Points), t.Points(), orDash(ps.Stats.Darts > 0, t.Decimal(ps.Stats.MPR)), t.MPR(), ps.Left})
-		}
-	case halveit.State:
-		for _, ps := range st.Players {
-			lines = append(lines, playerLine{ps.PlayerID, ps.Sets, ps.SetLegs, strconv.Itoa(ps.Points), t.Points(), orDash(ps.Stats.Darts > 0, t.Percent(ps.Stats.HitRate)), t.HitRate(), ps.Left})
 		}
 	case freethrow.State:
 		for _, ps := range st.Players {
@@ -835,9 +855,6 @@ func roundLabel(t Texts, round, limit int) string {
 }
 
 func gameRoundLimit(g game.Game) int {
-	if g.Mode == game.ModeHalveIt {
-		return halveit.Rounds
-	}
 	if rules, ok := g.Rules.(*segmenttraining.Settings); ok {
 		return rules.RoundLimit(g.RoundLimit)
 	}
@@ -1107,7 +1124,10 @@ func lastTurnOf(t Texts, v service.GameView, playerID int64) (lastTurn, bool) {
 		}
 	case segmenttraining.State:
 		if tr := turn.LastCompleted(st.Turns, playerID); tr != nil {
-			return lastTurn{Darts: tr.Darts, Value: strconv.Itoa(targetVisitScore(*tr, isShanghai(v.Game.Rules)))}, true
+			if isHalveIt(v.Game.Rules) {
+				return lastTurn{Darts: tr.Darts, Value: halveItVisitValue(t, *tr), Bust: tr.Halved}, true
+			}
+			return lastTurn{Darts: tr.Darts, Value: strconv.Itoa(targetVisitScore(*tr, pointsTraining(v.Game.Rules)))}, true
 		}
 	case cricket.State:
 		if tr := turn.LastCompleted(st.Turns, playerID); tr != nil {
@@ -1118,10 +1138,6 @@ func lastTurnOf(t Texts, v service.GameView, playerID int64) (lastTurn, bool) {
 			}
 			return r, true
 		}
-	case halveit.State:
-		if tr := turn.LastCompleted(st.Turns, playerID); tr != nil {
-			return lastTurn{Darts: tr.Darts, Value: halveItVisitValue(t, *tr), Bust: tr.Halved}, true
-		}
 	case freethrow.State:
 		if tr := turn.LastCompleted(st.Turns, playerID); tr != nil {
 			return lastTurn{Darts: tr.Darts}, true // there is no score
@@ -1130,8 +1146,8 @@ func lastTurnOf(t Texts, v service.GameView, playerID int64) (lastTurn, bool) {
 	return lastTurn{}, false
 }
 
-func targetVisitScore(visit segmenttraining.Turn, shanghai bool) int {
-	if shanghai {
+func targetVisitScore(visit segmenttraining.Turn, points bool) int {
+	if points {
 		return visit.Points
 	}
 	return countTrue(visit.Hits)
@@ -1180,7 +1196,7 @@ func lobbyPlayers(ctx context.Context, l service.OpenLobby) string {
 		form := t.NewPlayer()
 		if f, ok := l.Forms[p.ID]; ok {
 			switch l.Settings.Mode {
-			case game.ModeSegmentTraining, game.ModeHalveIt:
+			case game.ModeSegmentTraining:
 				form = t.FormHitRate(t.Percent(f))
 			case game.ModeCricket:
 				form = t.FormMPR(t.Decimal(f))
@@ -1259,6 +1275,8 @@ func disciplineName(t Texts, mode game.Mode, d game.Discipline) string {
 		return cricketNumbersName(t, d == game.CricketFromTen)
 	}
 	switch d {
+	case game.TrainingHalveIt:
+		return t.HalveIt()
 	case game.TrainingShanghai:
 		return t.Shanghai()
 	case game.TrainingClock:
@@ -1313,7 +1331,7 @@ func showMode(selected, m game.Mode) bool {
 func botStrength(t Texts, mode game.Mode, spreadUM int) string {
 	strength := bot.Strength(mode, spreadUM)
 	switch mode {
-	case game.ModeSegmentTraining, game.ModeHalveIt:
+	case game.ModeSegmentTraining:
 		return t.BotHitRate(strength)
 	case game.ModeCricket:
 		return t.BotMPR(strength)

@@ -26,7 +26,7 @@ func DefaultSettings(mode game.Mode) game.Settings {
 		rules.Inner, rules.Outer, rules.Double, rules.Triple = true, true, true, true
 		rules.Hits = segmenttraining.DefaultHits
 	}
-	return s.WithDefaults()
+	return s
 }
 
 // NewSettings returns the settings the start form shows for a new game or tournament of

@@ -774,7 +774,7 @@ func (textsFR) TrainingPresets() string     { return "Entraînements prédéfini
 func (textsFR) TrainingDoublesOnly() string { return "Doubles uniquement" }
 func (textsFR) TrainingTriplesOnly() string { return "Triples uniquement" }
 func (textsFR) SegmentTrainingDescription() string {
-	return "Entraîne-toi sur des zones précises ou joue à Around the Clock ou à Shanghai."
+	return "Entraîne-toi sur des zones précises ou joue à Around the Clock, à Shanghai ou à Halve-It."
 }
 func (textsFR) AnyField() string               { return "Tout secteur" }
 func (textsFR) Inner() string                  { return "Intérieur" }
@@ -899,3 +899,4 @@ func (textsFR) AnyDouble() string   { return "Un double" }
 func (textsFR) AnyTriple() string   { return "Un triple" }
 func (textsFR) ScoreHalved() string { return "Total ÷ 2" }
 func (textsFR) Total() string       { return "Total" }
+

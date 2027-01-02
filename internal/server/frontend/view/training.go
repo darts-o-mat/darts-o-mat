@@ -23,6 +23,8 @@ func trainingForm(t Texts, model HomeModel) m.Component {
 	r := rulesOf[segmenttraining.Settings](model.Settings)
 	selected := "custom"
 	switch {
+	case r.HalveIt:
+		selected = "halve-it"
 	case r.Shanghai:
 		selected = "shanghai"
 	case r.IsClock():
@@ -30,7 +32,7 @@ func trainingForm(t Texts, model HomeModel) m.Component {
 	case standardTraining(r):
 		selected = "segment"
 	}
-	if model.CustomTraining {
+	if model.CustomTraining && !r.HalveIt {
 		selected = "custom"
 	}
 	preset := func(key, label string) h.A {
@@ -45,6 +47,9 @@ func trainingForm(t Texts, model HomeModel) m.Component {
 		return link
 	}
 	help := ruleHelp(t, t.TrainingRules(), t.TrainingHint())
+	if r.HalveIt {
+		help = ruleHelp(t, t.HalveItRules(), t.HalveItExample(), t.RoundLimitHint())
+	}
 	if r.Shanghai {
 		help = ruleHelp(t, t.ShanghaiRules())
 	}
@@ -53,14 +58,16 @@ func trainingForm(t Texts, model HomeModel) m.Component {
 			preset("segment", t.SegmentTraining()),
 			preset("around-the-clock", t.AroundTheClock()),
 			preset("shanghai", t.Shanghai()),
+			preset("halve-it", t.HalveIt()),
 			preset("custom", t.CustomPreset()),
 		)),
 		h.Div{Ext: htmx.Attrs{Get: "/training/goal", Trigger: "change from:closest form, load", Include: "closest form", Sync: "this:replace"}, Aria: &h.Aria{Live: "polite"}}.With(TrainingGoal(r, model.Settings.WithDefaults().RoundLimit)),
 		help,
-		h.Details{Open: selected == "custom", Class: "rounded-xl bg-white/5 p-4"}.With(
+		m.If(r.HalveIt, h.Input{Type: h.InputHidden, Name: "hits", Value: new("halve-it")}),
+		m.If(!r.HalveIt, h.Details{Open: selected == "custom", Class: "rounded-xl bg-white/5 p-4"}.With(
 			h.Summary{Class: "cursor-pointer font-semibold", Text: t.CustomTraining()},
 			h.Div{Class: "mt-4 flex flex-col gap-4"}.With(trainingRules(t, r)),
-		),
+		)),
 	)
 }
 
@@ -138,7 +145,7 @@ func trainingOptions(t Texts, r segmenttraining.Settings) m.Component {
 // TrainingPreview updates the goal and the skip hint without resetting the form controls.
 func TrainingPreview(r segmenttraining.Settings, roundLimit int) m.Component {
 	return m.WithContext(func(ctx context.Context) m.Component {
-		if r.Shanghai {
+		if r.PointsScoring() {
 			return TrainingGoal(r, roundLimit)
 		}
 		return m.Fragment(
@@ -169,6 +176,8 @@ func TrainingGoal(r segmenttraining.Settings, roundLimit int) m.Component {
 			text = t.TrainingDefault()
 		case r.IsClock() && r.Bull && !r.MultiplierSkips:
 			text = t.TrainingClock()
+		case r.HalveIt:
+			text = t.HalveIt() + " · " + t.HalveItDescription()
 		case r.Shanghai:
 			text = t.Shanghai() + " · " + text + " · " + t.LimitShanghai()
 		}

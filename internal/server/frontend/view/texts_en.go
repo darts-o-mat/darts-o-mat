@@ -827,7 +827,7 @@ func (textsEN) TrainingDoublesOnly() string { return "Doubles only" }
 func (textsEN) TrainingTriplesOnly() string { return "Triples only" }
 
 func (textsEN) SegmentTrainingDescription() string {
-	return "Practise specific targets or play Around the Clock or Shanghai."
+	return "Practise specific targets or play Around the Clock, Shanghai or Halve-It."
 }
 
 func (textsEN) AnyField() string { return "Any field" }

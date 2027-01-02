@@ -1,12 +1,14 @@
 package service
 
 import (
+	"github.com/sj14/darts-o-mat/internal/server/domain/game/targets"
 	"net/url"
+	"reflect"
 	"testing"
 
 	"github.com/sj14/darts-o-mat/internal/common/dartboard"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
-	"github.com/sj14/darts-o-mat/internal/server/domain/game/halveit"
+	"github.com/sj14/darts-o-mat/internal/server/domain/game/segmenttraining"
 	"github.com/sj14/darts-o-mat/internal/server/domain/stats"
 	"github.com/sj14/darts-o-mat/internal/server/domain/throw"
 )
@@ -16,17 +18,17 @@ func TestHalveItGameAndResults(t *testing.T) {
 	ctx := t.Context()
 	s := newService(t)
 	anna := register(t, s, "anna")
-	g := game.Game{Settings: game.Settings{Mode: game.ModeHalveIt, Rules: &halveit.Settings{}}, Participants: []game.Participant{{PlayerID: anna.PlayerID}}}
+	g := game.Game{Settings: game.Settings{Mode: game.ModeSegmentTraining, Rules: new(segmenttraining.HalveItSettings())}, Participants: []game.Participant{{PlayerID: anna.PlayerID}}}
 	v, err := createGame(ctx, s, anna, g, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	id := v.Game.ID
-	if v.Game.RoundLimit != halveit.Rounds {
+	if v.Game.Rules.(*segmenttraining.Settings).RoundLimit(v.Game.RoundLimit) != segmenttraining.HalveItRounds {
 		t.Fatalf("round limit: %d", v.Game.RoundLimit)
 	}
-	for round := 1; round <= halveit.Rounds; round++ {
-		aim := halveit.Aim(v.State.(halveit.State))
+	for round := 1; round <= segmenttraining.HalveItRounds; round++ {
+		aim := segmenttraining.Aim(segmenttraining.HalveItSettings(), v.State.(segmenttraining.State), anna.PlayerID)
 		for _, d := range []throw.Dart{aim, {Segment: dartboard.Miss}, {Segment: dartboard.Miss}} {
 			v, err = s.AddDart(ctx, anna, id, d)
 			if err != nil {
@@ -38,26 +40,47 @@ func TestHalveItGameAndResults(t *testing.T) {
 		t.Fatal("eight rounds did not finish the game")
 	}
 	loaded, err := s.Game(ctx, anna, id)
-	if err != nil || loaded.State.(halveit.State).Players[0].Points != 420 {
+	if err != nil || loaded.State.(segmenttraining.State).Players[0].Points != 420 {
 		t.Fatalf("reload: %+v, %v", loaded.State, err)
 	}
 	rematch, err := s.Rematch(ctx, anna, id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rematch.Game.Mode != game.ModeHalveIt || rematch.Game.RoundLimit != halveit.Rounds {
+	if rematch.Game.Mode != game.ModeSegmentTraining || rematch.Game.Discipline != game.TrainingHalveIt {
 		t.Fatalf("rematch: %+v", rematch.Game.Settings)
 	}
-	for range 2 {
-		summaries, err := s.Stats(ctx, anna, stats.Filter{Mode: game.ModeHalveIt})
+	for _, filter := range []stats.Filter{
+		{Mode: game.ModeSegmentTraining},
+		{Mode: game.ModeSegmentTraining, Discipline: game.TrainingClock},
+	} {
+		summaries, err := s.Stats(ctx, anna, filter)
 		if err != nil {
 			t.Fatal(err)
 		}
-		got := summaries[0].HalveIt
+		for _, summary := range summaries {
+			if summary.SegmentTraining.Games != 0 {
+				t.Fatal("Halve-It leaked into another discipline")
+			}
+		}
+	}
+	for range 2 {
+		summaries, err := s.Stats(ctx, anna, stats.Filter{Mode: game.ModeSegmentTraining, Discipline: game.TrainingHalveIt})
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantCounts := targets.KindCounts{
+			"any": {Hits: 5, Attempts: 15}, "double": {Hits: 1, Attempts: 3},
+			"triple": {Hits: 1, Attempts: 3}, "bull": {Hits: 1, Attempts: 3},
+		}
+		if !reflect.DeepEqual(summaries[0].TargetAttempts, wantCounts) {
+			t.Fatalf("stored target breakdown: %v", summaries[0].TargetAttempts)
+		}
+		got := summaries[0].SegmentTraining
 		if got.Games != 1 || got.Wins != 1 || got.Legs != 1 || got.Darts != 24 || got.Hits != 8 || got.HitRate != 1.0/3 {
 			t.Fatalf("stored statistics: %+v", got)
 		}
-		if summaries[0].X01.Games != 0 || summaries[0].SegmentTraining.Games != 0 {
+		if summaries[0].X01.Games != 0 {
 			t.Fatal("Halve-It counted as another mode")
 		}
 	}
@@ -68,16 +91,33 @@ func TestHalveItQuickMatchAndFilter(t *testing.T) {
 	ctx := t.Context()
 	s := newService(t)
 	anna, ben := register(t, s, "anna"), register(t, s, "ben")
-	a, err := s.QuickMatch(ctx, anna, game.ModeHalveIt, game.StandardDiscipline, nil)
+	var otherIDs []int64
+	for i, discipline := range []game.Discipline{game.StandardDiscipline, game.TrainingClock} {
+		account := register(t, s, []string{"carol", "dan"}[i])
+		other, err := s.QuickMatch(ctx, account, game.ModeSegmentTraining, discipline, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		otherIDs = append(otherIDs, other.Game.ID)
+	}
+	a, err := s.QuickMatch(ctx, anna, game.ModeSegmentTraining, game.TrainingHalveIt, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := s.QuickMatch(ctx, ben, game.ModeHalveIt, game.StandardDiscipline, nil)
+	if a.Game.Discipline != game.TrainingHalveIt || !a.Game.Rules.(*segmenttraining.Settings).HalveIt {
+		t.Fatalf("quick match did not select the preset: %+v", a.Game.Settings)
+	}
+	for _, id := range otherIDs {
+		if id == a.Game.ID {
+			t.Fatal("Halve-It joined another discipline's queue")
+		}
+	}
+	b, err := s.QuickMatch(ctx, ben, game.ModeSegmentTraining, game.TrainingHalveIt, nil)
 	if err != nil || b.Game.ID != a.Game.ID || !b.Started || !IsQuickMatch(b.Game) {
 		t.Fatalf("quick match: %+v, %v", b.Game, err)
 	}
-	f := LobbyFilterFromQuery(url.Values{"mode": {"halve_it"}})
-	if f.Mode != game.ModeHalveIt || !f.Rules.Match(&halveit.Settings{}) || f.Match(OpenLobby{Settings: DefaultSettings(game.ModeX01)}) {
+	f := LobbyFilterFromQuery(url.Values{"mode": {"segment_training"}, "halve_it": {"yes"}})
+	if f.Mode != game.ModeSegmentTraining || !f.Rules.Match(new(segmenttraining.HalveItSettings())) || f.Match(OpenLobby{Settings: DefaultSettings(game.ModeX01)}) {
 		t.Fatalf("filter: %+v", f)
 	}
 }

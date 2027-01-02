@@ -31,6 +31,7 @@ type Settings struct {
 	Bull            bool   `json:"bull,omitempty" ant:"default=false"`
 	AllTargets      bool   `json:"all_targets,omitempty" ant:"default=false"`
 	FinishSequence  bool   `json:"finish_sequence,omitempty" ant:"default=false"`
+	HalveIt         bool   `json:"halve_it,omitempty" ant:"default=false"`
 	Shanghai        bool   `json:"shanghai,omitempty" ant:"default=false"`
 	MultiplierSkips bool   `json:"multiplier_skips,omitempty" ant:"default=false"`
 
@@ -81,12 +82,14 @@ func (s Settings) Segments() []dartboard.Segment {
 	return segments
 }
 
-func (s Settings) HasHitGoal() bool { return !s.AllTargets && !s.FinishSequence && !s.Shanghai }
+func (s Settings) PointsScoring() bool { return s.Shanghai || s.HalveIt }
+
+func (s Settings) HasHitGoal() bool { return !s.AllTargets && !s.FinishSequence && !s.PointsScoring() }
 
 func (s Settings) WholeNumberTargets() bool { return s.Any || s.Shanghai }
 
 func (s Settings) TargetOrder() string {
-	if s.Shanghai {
+	if s.PointsScoring() {
 		return Ascending
 	}
 	return s.Order
@@ -101,7 +104,7 @@ func (s Settings) CanFinishSequence() bool {
 // CanSkip excludes rules where a skip would have no effect or could make
 // a required target unreachable, e.g. only doubles in an even-length cycle.
 func (s Settings) CanSkip() bool {
-	if s.Shanghai {
+	if s.PointsScoring() {
 		return false
 	}
 	if s.FinishSequence {
@@ -114,10 +117,17 @@ var (
 	ErrRange          = errors.New("invalid training number range")
 	ErrNoTarget       = errors.New("at least one target must be enabled")
 	ErrFinishSequence = errors.New("finishing the sequence requires personal ascending targets, one hit per change, and no all-target goal")
+	ErrHalveIt        = errors.New("Halve-It requires its fixed eight targets")
 	ErrShanghai       = errors.New("Shanghai requires a shared ascending sequence of whole numbers, one per round")
 )
 
 func (s Settings) Validate() error {
+	if s.HalveIt {
+		if s != HalveItSettings() {
+			return ErrHalveIt
+		}
+		return nil
+	}
 	if s.First < 0 || s.Last < 0 || s.First > 20 || s.Last > 20 || s.Start() > s.End() {
 		return ErrRange
 	}
@@ -166,8 +176,11 @@ func (s Settings) End() int {
 	return s.Last
 }
 
-// RoundLimit caps a Shanghai leg at the number of targets in the sequence.
+// RoundLimit fixes Halve-It at eight rounds and caps Shanghai at its sequence length.
 func (s Settings) RoundLimit(limit int) int {
+	if s.HalveIt {
+		return HalveItRounds
+	}
 	if limit == 0 {
 		limit = turn.RoundLimit
 	}
@@ -178,7 +191,7 @@ func (s Settings) RoundLimit(limit int) int {
 }
 
 func (s Settings) Goal() int {
-	if s.Shanghai {
+	if s.PointsScoring() {
 		return 0
 	}
 	if s.HasHitGoal() {
@@ -195,6 +208,9 @@ func (s Settings) goalForFields(fields []Target) int {
 }
 
 func (s Settings) fields() []Target {
+	if s.HalveIt {
+		return HalveItTargets()
+	}
 	fields := targets.Fields(s.Start(), s.End(), s.Segments(), s.Bull)
 	if s.TargetOrder() == Descending {
 		slices.Reverse(fields)
@@ -243,6 +259,8 @@ type Turn struct {
 	Target   Target `json:"target"`
 	Points   int    `json:"points,omitzero"`
 	Shanghai bool   `json:"shanghai,omitempty"`
+	Total    int    `json:"total,omitzero"`
+	Halved   bool   `json:"halved,omitempty"`
 }
 
 // Play replays the darts of a game and returns the resulting state.
@@ -268,8 +286,10 @@ func PlayLog(s Settings, playerIDs []int64, log turn.Log) (State, error) {
 	fields := s.fields()
 	rules := targets.Rules{Goal: s.goalForFields(fields), Target: s.selector(log.GameID, fields)}
 	switch {
-	case s.Shanghai:
-		rules.Score = targets.Shanghai
+	case s.PointsScoring():
+		rules.Score = targets.Points
+		rules.Shanghai = s.Shanghai
+		rules.HalveOnMiss = s.HalveIt
 		log.RoundLimit = s.RoundLimit(log.RoundLimit)
 	case s.FinishSequence:
 		rules.Score = targets.Steps
@@ -292,7 +312,7 @@ func PlayLog(s Settings, playerIDs []int64, log turn.Log) (State, error) {
 	st := State{State: result.State, HitIndex: result.HitIndex, Turns: make([]Turn, len(result.Turns))}
 	for _, p := range result.Players {
 		player := PlayerState{PlayerID: p.PlayerID, Record: p.Record, Stats: p.Stats, Target: p.Target}
-		if s.Shanghai {
+		if s.PointsScoring() {
 			player.Points = p.Progress
 		} else {
 			player.Hits = p.Progress
@@ -300,7 +320,7 @@ func PlayLog(s Settings, playerIDs []int64, log turn.Log) (State, error) {
 		st.Players = append(st.Players, player)
 	}
 	for i, v := range result.Turns {
-		st.Turns[i] = Turn{HitVisit: v.HitVisit, Target: v.Target, Points: v.Points, Shanghai: v.Shanghai}
+		st.Turns[i] = Turn{HitVisit: v.HitVisit, Target: v.Target, Points: v.Points, Shanghai: v.Shanghai, Total: v.Total, Halved: v.Halved}
 		if v.From != v.Target {
 			st.Turns[i].From = v.From
 		}
