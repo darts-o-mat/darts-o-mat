@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"image"
-	"image/jpeg"
+	_ "image/jpeg"
 	_ "image/png"
 	"os"
 	"path/filepath"
@@ -130,19 +130,6 @@ type Calibration struct {
 // NewCalibration returns a calibration of the cameras whose images are in dir.
 func NewCalibration(dir string, cameras []CameraCalibration) Calibration {
 	return Calibration{Cameras: cameras, dir: dir}
-}
-
-// SaveImage writes an image next to the calibration file, e.g. a reference image.
-func (c Calibration) SaveImage(name string, img image.Image) error {
-	f, err := os.Create(filepath.Join(c.dir, name))
-	if err != nil {
-		return err
-	}
-	if err := jpeg.Encode(f, img, &jpeg.Options{Quality: 95}); err != nil {
-		f.Close()
-		return err
-	}
-	return f.Close()
 }
 
 // LoadCalibration reads the cameras from a JSON file, e.g. darts-o-cam's configuration.

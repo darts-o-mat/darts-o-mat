@@ -57,7 +57,13 @@ Then open `http://<computer>:8090` on the other device. The web interface has no
 
 The footer of the interface says "Version … available" when there is a newer release (darts-o-cam asks GitHub for the latest release when it starts and then once a day; GitHub sees your address and the version; started with `-no-update-check` it doesn't ask). Install it like the first time; with the installer line above, run it again. Your cameras and settings are kept.
 
+New calibrations save the reference and empty-board images as lossless PNGs. Existing JPEG images still work. To capture fresh PNGs, calibrate again with the board empty.
+
 ## Debugging
+
+Open one of the last five detections in the overview. Optionally enter the actual hit (e.g. `T20`), then choose **Save misdetection (ZIP)**. This downloads the camera images, calibration, settings and original result to your device. It leaves the score unchanged. Check the images for people before sharing.
+
+The ZIP and individual “Before” and “After” downloads preserve the original pixels as PNG. To replay, unzip the download and run `go run ./cmd/darts-o-cam analyze -config <folder> -dir <folder>/images` with the extracted folder. The last event is the selected one. `event.json` records the live result.
 
 `go run ./cmd/darts-o-cam -h` shows all options. Useful when something goes wrong:
 

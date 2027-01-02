@@ -85,19 +85,19 @@ func traceCamera(t Texts, id int, c TraceCamera) m.Component {
 				h.Div{Class: "mb-2 flex items-center gap-2 text-sm"}.With(zooms...),
 				h.Div{Class: "max-h-[720px] max-w-[min(960px,90vw)] overflow-auto rounded-xl border border-white/10"}.With(
 					h.Img{
-						Src:   frame + "/zoom.jpg",
+						Src:   frame + "/zoom.png",
 						Class: "max-w-none [image-rendering:pixelated] w-[240px] group-has-[[value='4']:checked]/zoom:w-[480px] group-has-[[value='8']:checked]/zoom:w-[960px]",
 						Alt:   t.Zoom(),
 					},
 				),
 			),
 			h.A{
-				Href:   frame + ".jpg",
+				Href:   frame + ".png",
 				Target: "_blank",
 				Title:  t.WholeImage(),
 			}.With(
 				h.Img{
-					Src:   frame + ".jpg",
+					Src:   frame + ".png",
 					Class: "w-full rounded-xl border border-white/10",
 					Alt:   t.WholeImage(),
 				},

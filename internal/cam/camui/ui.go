@@ -8,8 +8,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"image/jpeg"
-	"image/png"
+	"image/draw"
 	"log"
 	"net/http"
 	"slices"
@@ -129,14 +128,14 @@ func (ui *UI) Routes() http.Handler {
 	r.Post("/board/{board}/settings", ui.saveSettings)
 	r.Post("/board/{board}/settings/defaults", ui.defaultDetection)
 	r.Get("/devices", ui.devicesPage)
-	r.Get("/devices/snapshot.jpg", ui.snapshot)
+	r.Get("/devices/snapshot.png", ui.snapshot)
 	r.Post("/devices/refresh", ui.refreshSnapshots)
 	r.Post("/devices/add", ui.addCamera)
-	r.Get("/cam/{name}/frame.jpg", ui.frame)
+	r.Get("/cam/{name}/frame.png", ui.frame)
 	r.Get("/cam/{name}/remove", ui.removePage)
 	r.Post("/cam/{name}/remove", ui.removeCamera)
 	r.Get("/cam/{name}/calibrate", ui.calibratePage)
-	r.Get("/cam/{name}/clicked.jpg", ui.clickedImage)
+	r.Get("/cam/{name}/clicked.png", ui.clickedImage)
 	r.Post("/cam/{name}/start", ui.start)
 	r.Post("/cam/{name}/auto", ui.auto)
 	r.Post("/cam/{name}/manual", ui.byHand)
@@ -145,13 +144,14 @@ func (ui *UI) Routes() http.Handler {
 	r.Post("/cam/{name}/finish", ui.finish)
 	r.Post("/cam/{name}/refine", ui.refineAgain)
 	r.Get("/cam/{name}/check", ui.checkPage)
-	r.Get("/cam/{name}/features.jpg", ui.featuresImage)
+	r.Get("/cam/{name}/features.png", ui.featuresImage)
 	r.Get("/event/{id}", ui.eventPage)
-	r.Get("/event/{id}/cam/{i}.jpg", ui.eventImage)
-	r.Get("/event/{id}/cam/{i}/{kind}.jpg", ui.eventFrame)
+	r.Get("/event/{id}/cam/{i}.png", ui.eventImage)
+	r.Get("/event/{id}/cam/{i}/{kind}.png", ui.eventFrame)
 	r.Get("/event/{id}/trace", ui.tracePage)
-	r.Get("/event/{id}/trace/{i}.jpg", ui.traceImage)
-	r.Get("/event/{id}/trace/{i}/zoom.jpg", ui.traceZoom)
+	r.Post("/event/{id}/export", ui.exportEvent)
+	r.Get("/event/{id}/trace/{i}.png", ui.traceImage)
+	r.Get("/event/{id}/trace/{i}/zoom.png", ui.traceZoom)
 	return protect(r)
 }
 
@@ -440,7 +440,7 @@ func (ui *UI) snapshot(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusServiceUnavailable)
 		return
 	}
-	writeJPEG(w, img)
+	writePNG(w, img)
 }
 
 func (ui *UI) refreshSnapshots(w http.ResponseWriter, r *http.Request) {
@@ -508,7 +508,7 @@ func (ui *UI) frame(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	writeJPEG(w, out)
+	writePNG(w, out)
 }
 
 func calibrateURL(name string) string {
@@ -558,7 +558,7 @@ func (ui *UI) clickedImage(w http.ResponseWriter, r *http.Request) {
 	for _, p := range s.points {
 		vision.DrawCross(out, p.Image, 10, color.RGBA{255, 0, 255, 255})
 	}
-	writeJPEG(w, out)
+	writePNG(w, out)
 }
 
 // auto calibrates from the one click on the double of the 20 (vision.AutoCalibrate) and
@@ -790,7 +790,7 @@ func (ui *UI) featuresImage(w http.ResponseWriter, r *http.Request) {
 		}
 		dot(out, f.Found, col)
 	}
-	writeJPEG(w, out)
+	writePNG(w, out)
 }
 
 // dot draws a small filled square.
@@ -853,6 +853,26 @@ func eventModel(t Texts, e camapp.Event) EventModel {
 	return m
 }
 
+func (ui *UI) exportEvent(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
+	e, ok := ui.app.Event(id)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	var buf bytes.Buffer
+	if err := ui.app.ExportEvent(&buf, e, strings.TrimSpace(r.PostFormValue("expected"))); err != nil {
+		log.Printf("export event %d: %v", id, err)
+		http.Error(w, T(r.Context()).ExportFailed(), http.StatusInternalServerError)
+		return
+	}
+	name := fmt.Sprintf("darts-o-cam-%s-%03d.zip", e.Time.Format("20060102-150405"), id)
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = buf.WriteTo(w)
+}
+
 func (ui *UI) eventPage(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
 	e, ok := ui.app.Event(id)
@@ -867,49 +887,45 @@ func (ui *UI) eventPage(w http.ResponseWriter, r *http.Request) {
 func (ui *UI) eventImage(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
 	i, _ := strconv.Atoi(chi.URLParam(r, "i"))
-	data, e, ok := ui.app.EventFrame(id, i, "after")
+	frame, e, ok := ui.app.EventFrame(id, i, "after")
 	if !ok {
 		http.NotFound(w, r)
 		return
 	}
 	tip, found := e.Tips[i]
 	if !found {
-		serveJPEG(w, data)
+		writePNG(w, frame)
 		return
 	}
-	frame, err := camapp.DecodeJPEG(data)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	vision.DrawCross(frame, tip, 12, color.RGBA{0, 255, 0, 255})
 	// Show the area around the tip, where it matters.
 	const w2, h2 = 200, 150
 	x0 := min(max(int(tip.X)-w2, 0), frame.Bounds().Dx()-2*w2)
 	y0 := min(max(int(tip.Y)-h2, 0), frame.Bounds().Dy()-2*h2)
-	writeJPEG(w, frame.SubImage(image.Rect(x0, y0, x0+2*w2, y0+2*h2)))
+	rect := image.Rect(x0, y0, x0+2*w2, y0+2*h2).Intersect(frame.Bounds())
+	crop := image.NewRGBA(rect)
+	draw.Draw(crop, rect, frame, rect.Min, draw.Src)
+	vision.DrawCross(crop, tip, 12, color.RGBA{0, 255, 0, 255})
+	writePNG(w, crop)
 }
 
 // eventFrame serves a camera's whole frame before or after the event as a download, to
 // examine a misdetection; named like the frames darts-o-cam -save writes (e.g.
-// 028-cam3-before.jpg), so darts-o-cam analyze reads them.
+// 028-cam3-before.png), so darts-o-cam analyze reads them.
 func (ui *UI) eventFrame(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
 	i, _ := strconv.Atoi(chi.URLParam(r, "i"))
 	kind := chi.URLParam(r, "kind")
-	data, e, ok := ui.app.EventFrame(id, i, kind)
+	frame, e, ok := ui.app.EventFrame(id, i, kind)
 	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	w.Header().Set("Content-Disposition", `attachment; filename="`+e.FrameName(i, kind, ".jpg")+`"`)
-	serveJPEG(w, data)
-}
-
-// serveJPEG answers with a JPEG as it is.
-func serveJPEG(w http.ResponseWriter, data []byte) {
-	w.Header().Set("Content-Type", "image/jpeg")
-	_, _ = w.Write(data)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+e.FrameName(i, kind)+`"`)
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "no-store")
+	if err := camapp.EncodeFrame(w, frame); err != nil {
+		log.Printf("download frame: %v", err)
+	}
 }
 
 func render(w http.ResponseWriter, r *http.Request, c m.Component) {
@@ -917,16 +933,6 @@ func render(w http.ResponseWriter, r *http.Request, c m.Component) {
 	if err := c.Render(r.Context(), w); err != nil {
 		log.Printf("render: %v", err)
 	}
-}
-
-func writeJPEG(w http.ResponseWriter, img image.Image) {
-	var buf bytes.Buffer
-	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 85}); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Cache-Control", "no-store")
-	serveJPEG(w, buf.Bytes())
 }
 
 // traceFor returns the detection of an event computed again with its steps, computing it
@@ -982,7 +988,7 @@ func (ui *UI) tracePage(w http.ResponseWriter, r *http.Request) {
 // traceImage serves a camera's frame with the steps of its detection drawn in.
 func (ui *UI) traceImage(w http.ResponseWriter, r *http.Request) {
 	if img, _, ok := ui.traceImageOf(w, r); ok {
-		writeJPEG(w, img)
+		writePNG(w, img)
 	}
 }
 
@@ -1036,7 +1042,7 @@ func (ui *UI) traceImageOf(w http.ResponseWriter, r *http.Request) (*image.RGBA,
 // writePNG serves an image losslessly, so its pixels stay sharp when enlarged.
 func writePNG(w http.ResponseWriter, img image.Image) {
 	var buf bytes.Buffer
-	if err := png.Encode(&buf, img); err != nil {
+	if err := camapp.EncodeFrame(&buf, img); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

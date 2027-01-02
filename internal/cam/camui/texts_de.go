@@ -99,8 +99,11 @@ func (textsDE) Result() string           { return "✕ Ergebnis" }
 func (textsDE) EventExplanation() string {
 	return "Grenzen: Triple 99–107 mm, Doppel 162–170 mm, Bull bis 15,9 mm, Bullseye bis 6,35 mm. Auflösung: Pixel pro mm an dieser Stelle, zur Mitte hin / entlang des Rings. Das Ergebnis kombiniert die Abstände zur Mitte und die Winkel getrennt, jede Kamera zählt mit ihrer Auflösung in dieser Richtung: ab drei Kameras der gewichtete Median, bei zwei der gewichtete Mittelwert (nahe der Mitte pro Koordinate). Endet die Spitze einer Kamera an einem früheren Pfeil („verdeckt“), zählt sie nur, wenn keine andere Kamera den Pfeil sieht."
 }
-func (textsDE) Before() string { return "Vorher" }
-func (textsDE) After() string  { return "Nachher" }
+func (textsDE) Before() string       { return "Vorher" }
+func (textsDE) ActualHit() string    { return "Tatsächlicher Treffer (optional, z. B. T20)" }
+func (textsDE) ExportEvent() string  { return "Fehlerkennung speichern (ZIP)" }
+func (textsDE) ExportFailed() string { return "Diese Erkennung konnte nicht gespeichert werden." }
+func (textsDE) After() string        { return "Nachher" }
 
 func (textsDE) RemoveTitle(name string) string    { return name + " entfernen" }
 func (textsDE) RemoveQuestion(name string) string { return name + " entfernen?" }

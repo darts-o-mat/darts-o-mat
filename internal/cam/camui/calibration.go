@@ -77,7 +77,7 @@ func Calibrate(model CalibrateModel) m.Component {
 						h.A{Href: boardURL(model.BoardID), Class: btnSecondary, Text: t.Cancel()},
 					),
 				),
-				clickImage(t, camURL(model.Name, "/auto"), camURL(model.Name, "/clicked.jpg?n=0"), model.Bounds),
+				clickImage(t, camURL(model.Name, "/auto"), camURL(model.Name, "/clicked.png?n=0"), model.Bounds),
 			)
 		} else {
 			var target m.Component
@@ -124,7 +124,7 @@ func Calibrate(model CalibrateModel) m.Component {
 						h.A{Href: boardURL(model.BoardID), Class: btnSecondary, Text: t.Cancel()},
 					),
 				),
-				clickImage(t, camURL(model.Name, "/point"), camURL(model.Name, "/clicked.jpg?n="+strconv.Itoa(model.Points)), model.Bounds),
+				clickImage(t, camURL(model.Name, "/point"), camURL(model.Name, "/clicked.png?n="+strconv.Itoa(model.Points)), model.Bounds),
 			)
 		}
 		return layout(ctx, t.CalibrateTitle(model.Name), model.BoardID,
@@ -182,7 +182,7 @@ func Check(model CheckModel) m.Component {
 				),
 				h.P{Class: "mb-4 text-sm text-white/50", Text: t.OnlyACheck()},
 				h.Div{Class: "overflow-auto rounded-2xl border border-white/10"}.With(
-					h.Img{Src: camURL(model.Name, "/features.jpg"), Class: "max-w-none", Alt: t.FoundFeatures()},
+					h.Img{Src: camURL(model.Name, "/features.png"), Class: "max-w-none", Alt: t.FoundFeatures()},
 				),
 			)
 		}

@@ -126,6 +126,9 @@ func (a *App) startRun(b *BoardConfig, reconnected bool) {
 		d.report = newReporter(b.Name, srv, a.setReport)
 	}
 	calib := a.calibration()
+	d.setup = &replaySetup{board: BoardConfig{Board: Board{
+		ID: b.ID, Name: "Board", Width: b.Width, Height: b.Height, FPS: b.FPS, Detection: b.Detection,
+	}}}
 	for _, c := range b.Cameras {
 		bc := a.cams[c.Name]
 		// A camera whose view doesn't match its reference may be another one of the
@@ -147,7 +150,13 @@ func (a *App) startRun(b *BoardConfig, reconnected bool) {
 			log.Printf("%s: image of the empty board: %v", c.Name, err)
 		}
 		d.empty = append(d.empty, empty)
+		c.Reference, c.Empty = "", ""
+		if empty != nil {
+			c.Empty = c.Name + "-empty.png"
+		}
+		d.setup.board.Cameras = append(d.setup.board.Cameras, c)
 	}
+	d.setup.empty = d.empty
 	if len(d.lives) == 0 {
 		status(Status{Err: ErrNoCalibratedCamera, Reporting: d.report != nil})
 		return
@@ -193,6 +202,7 @@ func (a *App) reconnectFailed(board int, r *run) {
 
 // detection is what a run of the detection works with; it doesn't change while it runs.
 type detection struct {
+	setup  *replaySetup
 	board  int // ID of the board
 	name   string
 	lives  []*vision.Live
@@ -261,6 +271,7 @@ func (a *App) detect(ctx context.Context, d detection) error {
 // reporter), the event shows what became of it.
 func (a *App) handle(d detection, e *vision.Event) {
 	ev := Event{ID: a.newEventID(), BoardID: d.board, Time: time.Now(), Event: e, Cameras: d.names, Sending: d.report != nil}
+	ev.setup = d.setup
 	switch e.Kind {
 	case vision.EventDart:
 		var cams strings.Builder

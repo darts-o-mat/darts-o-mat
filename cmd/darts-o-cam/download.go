@@ -9,7 +9,7 @@ import (
 
 // downloadPath is where a file the page offers for download is saved: the user's Downloads
 // folder (else their home, else the temporary folder) under the suggested name, which is
-// numbered ("name (1).jpg") if a file of that name exists, so nothing is ever replaced.
+// numbered ("name (1).png") if a file of that name exists, so nothing is ever replaced.
 // The window has no save panel to ask with, see showWindow.
 func downloadPath(suggested string) string {
 	return uniquePath(downloadsDir(), cleanName(suggested))

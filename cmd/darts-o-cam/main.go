@@ -310,7 +310,7 @@ func analyze(args []string) error {
 				vision.DrawCross(annotated, d.Tip, 8, color.RGBA{0, 255, 0, 255})
 			}
 			fmt.Println(line)
-			if err := camapp.WriteJPEG(filepath.Join(*out, fmt.Sprintf("%03d-%s-analyzed.jpg", n, c.name)), annotated); err != nil {
+			if err := camapp.WritePNG(filepath.Join(*out, fmt.Sprintf("%03d-%s-analyzed.png", n, c.name)), annotated); err != nil {
 				return err
 			}
 		}
@@ -338,8 +338,7 @@ func analyze(args []string) error {
 	return nil
 }
 
-// frameExts are the formats of saved frames: PNG from -save, JPEG downloaded from the
-// event page.
+// Prefer lossless PNGs when a recording also contains JPEGs.
 var frameExts = []string{".png", ".jpg"}
 
 // savedEvents returns the numbers of the events with frames in dir, e.g. 30 for

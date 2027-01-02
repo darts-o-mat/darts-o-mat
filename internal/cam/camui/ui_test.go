@@ -99,10 +99,13 @@ func TestEventPages(t *testing.T) {
 	if !strings.Contains(body, "0.7 / 1.4") || !strings.Contains(body, "(hidden)") {
 		t.Error("event page: resolution or hidden camera missing")
 	}
-	if code, body := get(t, srv, "/event/1/cam/0.jpg"); code != 200 || !strings.HasPrefix(body, "\xff\xd8") {
-		t.Errorf("event image: %d, not a JPEG", code)
+	if !strings.Contains(body, `src="/event/1/cam/0.png"`) {
+		t.Error("event page: missing PNG preview")
 	}
-	if !strings.Contains(body, `href="/event/1/cam/2/before.jpg"`) || !strings.Contains(body, `href="/event/1/cam/2/after.jpg"`) {
+	if code, body := get(t, srv, "/event/1/cam/0.png"); code != 200 || !strings.HasPrefix(body, "\x89PNG\r\n\x1a\n") {
+		t.Errorf("event image: %d, not a PNG", code)
+	}
+	if !strings.Contains(body, `href="/event/1/cam/2/before.png"`) || !strings.Contains(body, `href="/event/1/cam/2/after.png"`) {
 		t.Errorf("event page: links to the whole frames missing")
 	}
 	if !strings.Contains(body, `href="/event/1/trace"`) {
@@ -118,22 +121,25 @@ func TestEventPages(t *testing.T) {
 	}
 
 	// The whole frames download under the names darts-o-cam -save uses.
-	resp, err := http.Get(srv.URL + "/event/1/cam/2/before.jpg")
+	resp, err := http.Get(srv.URL + "/event/1/cam/2/before.png")
 	if err != nil {
 		t.Fatal(err)
 	}
-	frame, _, err := image.Decode(resp.Body)
+	frame, format, err := image.Decode(resp.Body)
 	resp.Body.Close()
 	if err != nil {
 		t.Fatalf("whole frame: %v", err)
 	}
-	if got := resp.Header.Get("Content-Disposition"); got != `attachment; filename="001-cam3-before.jpg"` {
+	if format != "png" || resp.Header.Get("Content-Type") != "image/png" {
+		t.Errorf("expected PNG, got %s (%s)", format, resp.Header.Get("Content-Type"))
+	}
+	if got := resp.Header.Get("Content-Disposition"); got != `attachment; filename="001-cam3-before.png"` {
 		t.Errorf("whole frame: Content-Disposition %q", got)
 	}
 	if frame.Bounds().Dx() != 1280 {
 		t.Errorf("whole frame is %v, want the camera's 1280×720", frame.Bounds())
 	}
-	for _, path := range []string{"/event/1/cam/3/before.jpg", "/event/1/cam/0/during.jpg", "/event/99/cam/0/after.jpg"} {
+	for _, path := range []string{"/event/1/cam/3/before.png", "/event/1/cam/0/during.png", "/event/99/cam/0/after.png"} {
 		if code, _ := get(t, srv, path); code != 404 {
 			t.Errorf("%s: %d, want 404", path, code)
 		}

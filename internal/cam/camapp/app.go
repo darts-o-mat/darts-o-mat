@@ -264,10 +264,9 @@ func (a *App) Calibrate(name string, points []vision.CalibrationPoint, refined v
 	cam := b.Cameras[i]
 	cam.Points, cam.Refined, cam.Correction = points, &refined.ToBoard, refined.Correction
 	cam.Width, cam.Height = frame.Bounds().Dx(), frame.Bounds().Dy()
-	cam.Reference, cam.Empty = name+".jpg", name+"-empty.jpg"
-	calib := a.calibration()
+	cam.Reference, cam.Empty = name+".png", name+"-empty.png"
 	for _, file := range []string{cam.Reference, cam.Empty} {
-		if err := calib.SaveImage(file, frame); err != nil {
+		if err := WritePNG(filepath.Join(a.dir, file), frame); err != nil {
 			return err
 		}
 	}
@@ -360,9 +359,9 @@ func (a *App) AddCamera(board int, id string) (string, error) {
 		return "", ErrNoBoard
 	}
 	name := a.freeName()
-	cc := vision.CameraCalibration{Name: name, DeviceName: cam.Device.Name, DeviceModel: cam.Device.Model, Reference: name + ".jpg"}
+	cc := vision.CameraCalibration{Name: name, DeviceName: cam.Device.Name, DeviceModel: cam.Device.Model, Reference: name + ".png"}
 	// Its view tells it apart from cameras with the same name at the next start.
-	if err := a.calibration().SaveImage(cc.Reference, frame); err != nil {
+	if err := WritePNG(filepath.Join(a.dir, cc.Reference), frame); err != nil {
 		cam.Close()
 		return "", err
 	}

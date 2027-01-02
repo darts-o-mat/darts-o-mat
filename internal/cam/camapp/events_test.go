@@ -1,16 +1,81 @@
 package camapp
 
 import (
+	"archive/zip"
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"image"
+	"image/color"
 	"image/png"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/sj14/darts-o-mat/internal/cam/vision"
 )
+
+func TestExportEvent(t *testing.T) {
+	t.Parallel()
+	a, err := New(t.TempDir(), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	setup := &replaySetup{board: newBoard(1, "Board"), empty: event().Before}
+	setup.board.Cameras = []vision.CameraCalibration{{Name: "cam1", Empty: "cam1-empty.png"}, {Name: "cam2"}}
+	add := func(board int, kind vision.EventKind) int {
+		e := event()
+		e.After[1].SetRGBA(2, 1, color.RGBA{31, 129, 255, 255})
+		e.BoardID, e.Kind, e.setup = board, kind, setup
+		return a.AddEvent(e)
+	}
+	add(1, vision.EventTakeout)
+	add(1, vision.EventDart)
+	add(2, vision.EventDart)
+	id := add(1, vision.EventDart)
+	add(1, vision.EventDart)
+	target, _ := a.Event(id)
+	var buf bytes.Buffer
+	if err := a.ExportEvent(&buf, target, "T20"); err != nil {
+		t.Fatal(err)
+	}
+	z, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(z.File) != 11 {
+		t.Fatalf("got %d entries, want 8 frames, empty image and two JSON files", len(z.File))
+	}
+	for _, name := range []string{"images/002-cam1-before.png", "cam1-empty.png", configFile} {
+		if _, err := fs.ReadFile(z, name); err != nil {
+			t.Error(err)
+		}
+	}
+	frame, err := fs.ReadFile(z, "images/004-cam2-after.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := png.Decode(bytes.NewReader(frame))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := vision.ToRGBA(img).RGBAAt(2, 1); got != (color.RGBA{31, 129, 255, 255}) {
+		t.Errorf("export changed the original pixel: %v", got)
+	}
+	data, err := fs.ReadFile(z, "event.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var meta struct {
+		Expected string
+		Event    int
+	}
+	if err := json.Unmarshal(data, &meta); err != nil || meta.Expected != "T20" || meta.Event != id {
+		t.Errorf("metadata: %s (%v)", data, err)
+	}
+}
 
 // event returns a detection of two cameras with tiny frames.
 func event() Event {
@@ -27,8 +92,7 @@ func files(t *testing.T, dir string) []string {
 	return names
 }
 
-// The frames of the detections shown are kept as JPEG; nothing is written to disk (a
-// Raspberry Pi's SD card).
+// The original frames stay in memory without writes to disk.
 func TestEventFramesInMemory(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -39,9 +103,11 @@ func TestEventFramesInMemory(t *testing.T) {
 	defer a.Close()
 	before := files(t, dir)
 
-	for range maxEvents + 2 {
+	for range maxEvents + 1 {
 		a.AddEvent(event())
 	}
+	last := event()
+	a.AddEvent(last)
 	if got := files(t, dir); len(got) != len(before) {
 		t.Errorf("files %v after the detections, want %v", got, before)
 	}
@@ -49,15 +115,15 @@ func TestEventFramesInMemory(t *testing.T) {
 		t.Error("frames of a detection no longer shown are still there")
 	}
 	data, e, ok := a.EventFrame(maxEvents+2, 1, "after")
-	if !ok || e.FrameName(1, "after", ".jpg") != fmt.Sprintf("%03d-cam2-after.jpg", maxEvents+2) {
-		t.Fatalf("newest detection's frame: %v, %q", ok, e.FrameName(1, "after", ".jpg"))
+	if !ok || e.FrameName(1, "after") != fmt.Sprintf("%03d-cam2-after.png", maxEvents+2) {
+		t.Fatalf("newest detection's frame: %v, %q", ok, e.FrameName(1, "after"))
 	}
-	if img, err := DecodeJPEG(data); err != nil || img.Bounds().Dx() != 4 {
-		t.Errorf("frame isn't the JPEG of the detection's frame: %v", err)
+	if data != last.After[1] {
+		t.Error("expected the original camera frame")
 	}
 	for _, e := range a.Events(0) {
 		if e.Before != nil || e.After != nil {
-			t.Fatalf("detection %d keeps its frames as images", e.ID)
+			t.Fatalf("detection %d includes frames in its metadata", e.ID)
 		}
 	}
 	for _, bad := range []struct {
@@ -115,7 +181,7 @@ func TestEventFramesSaved(t *testing.T) {
 }
 
 // The report of a detection is sent at once and may be answered before the detection is
-// kept (its frames are still being encoded): the answer is shown all the same, and later
+// kept: the answer is shown all the same, and later
 // ones replace it.
 func TestReportBeforeEventIsKept(t *testing.T) {
 	t.Parallel()

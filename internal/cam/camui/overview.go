@@ -143,7 +143,7 @@ func Overview(model OverviewModel) m.Component {
 func cameraCard(t Texts, c CameraModel) m.Component {
 	var preview m.Component = m.Fragment()
 	if c.Open {
-		preview = h.Img{Src: camURL(c.Name, "/frame.jpg"), Class: "w-full", Alt: t.ImageOf(c.Name)}
+		preview = h.Img{Src: camURL(c.Name, "/frame.png"), Class: "w-full", Alt: t.ImageOf(c.Name)}
 	}
 	device := c.DeviceName
 	if c.DeviceModel != "" {
@@ -287,5 +287,5 @@ func Devices(model DevicesModel) m.Component {
 }
 
 func snapshotURL(id string) string {
-	return "/devices/snapshot.jpg?id=" + url.QueryEscape(id)
+	return "/devices/snapshot.png?id=" + url.QueryEscape(id)
 }

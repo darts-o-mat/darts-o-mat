@@ -77,6 +77,9 @@ type Texts interface {
 	Result() string
 	EventExplanation() string
 	Before() string
+	ActualHit() string
+	ExportEvent() string
+	ExportFailed() string
 	After() string
 
 	// Detection in detail (trace).

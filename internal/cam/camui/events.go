@@ -161,12 +161,12 @@ func EventPage(model EventModel) m.Component {
 				h.Div{Class: "mb-1 flex items-center justify-between gap-2"}.With(
 					h.Span{Class: "font-semibold"}.With(cameraLabel(c.Index, c.Name)),
 					h.Span{Class: "flex gap-3 text-sm"}.With(
-						h.A{Href: frame + "/before.jpg", Class: linkClass, Text: t.Before()},
-						h.A{Href: frame + "/after.jpg", Class: linkClass, Text: t.After()},
+						h.A{Href: frame + "/before.png", Class: linkClass, Text: t.Before()},
+						h.A{Href: frame + "/after.png", Class: linkClass, Text: t.After()},
 					),
 				),
 				h.Img{
-					Src:   frame + ".jpg",
+					Src:   frame + ".png",
 					Class: "w-full rounded-2xl border border-white/10",
 					Alt:   t.ImageOf(c.Name),
 				},
@@ -178,6 +178,13 @@ func EventPage(model EventModel) m.Component {
 				h.Text(heading),
 			),
 			trace,
+			h.Form{Method: h.MethodPost, Action: eventURL(model.ID) + "/export", Class: "mb-4 flex flex-wrap items-end gap-3"}.With(
+				h.Label{}.With(
+					h.Span{Text: t.ActualHit()},
+					h.Input{Type: h.InputText, Name: "expected", Class: inputClass},
+				),
+				h.Button{Type: h.ButtonSubmit, Class: h.Classes(btnSecondary, btnSmall), Text: t.ExportEvent()},
+			),
 			m.If(!model.Takeout && !model.Located, notice(t.UnlocatedNotice(), "border-white/15 bg-white/5 text-white/70")),
 			location,
 			h.Div{Class: "grid gap-4 md:grid-cols-3"}.With(frames...),

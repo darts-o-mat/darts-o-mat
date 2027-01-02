@@ -33,17 +33,7 @@ func (a *App) Traces(id int) ([]CameraTrace, error) {
 	if !ok || target.Kind != vision.EventDart {
 		return nil, ErrNoTrace
 	}
-	a.evMu.Lock()
-	events := a.boardEvents(target.BoardID) // oldest first; the other boards' darts are not in this one
-	a.evMu.Unlock()
-	end := slices.IndexFunc(events, func(e Event) bool { return e.ID == id })
-	if end < 0 {
-		return nil, ErrNoTrace
-	}
-	start := end
-	for start > 0 && events[start-1].Kind == vision.EventDart {
-		start--
-	}
+	events := a.turn(target)
 
 	a.mu.Lock()
 	calib, opts := a.calibration(), newBoard(0, "").Detection.Detect
@@ -53,7 +43,7 @@ func (a *App) Traces(id int) ([]CameraTrace, error) {
 	a.mu.Unlock()
 
 	earlier := map[string][]image.Point{}
-	for _, e := range events[start:end] {
+	for _, e := range events[:len(events)-1] {
 		for i, name := range e.Cameras {
 			before, after, scale, err := a.traceInput(calib, e, i, name)
 			if err != nil {
@@ -64,7 +54,7 @@ func (a *App) Traces(id int) ([]CameraTrace, error) {
 		}
 	}
 
-	e := events[end]
+	e := target
 	traces := make([]CameraTrace, len(e.Cameras))
 	for i, name := range e.Cameras {
 		traces[i].Name = name
@@ -77,6 +67,22 @@ func (a *App) Traces(id int) ([]CameraTrace, error) {
 		traces[i].Trace = vision.TraceDart(before, after, opts, scale, earlier[name])
 	}
 	return traces, nil
+}
+
+// turn includes the earlier darts still available from the same run and board.
+func (a *App) turn(target Event) []Event {
+	events := []Event{target}
+	for _, e := range a.Events(target.BoardID) {
+		if e.ID >= target.ID {
+			continue
+		}
+		if e.Kind != vision.EventDart || e.setup != target.setup {
+			break
+		}
+		events = append(events, e)
+	}
+	slices.Reverse(events)
+	return events
 }
 
 // traceInput returns a camera's kept frames of an event and its current scale.

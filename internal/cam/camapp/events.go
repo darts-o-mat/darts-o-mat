@@ -1,11 +1,10 @@
 package camapp
 
 import (
-	"bytes"
 	"fmt"
 	"image"
-	"image/jpeg"
 	"image/png"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -16,13 +15,10 @@ import (
 )
 
 // maxEvents is how many detections of a board are shown: a turn (takeout and three
-// darts) and one more, enough to trace each dart of it (see Traces). Their frames are
-// kept in memory as JPEG (about 1.2 MB per detection with three cameras at 1280×720),
-// not on disk: a Raspberry Pi's SD card would be written ~1 GB on a long evening. Not
-// as images either: those took about 22 MB per detection (2026-10-13).
+// darts) and one more. Original frames cost up to 22 MB per detection at 3×1280×720.
 const maxEvents = 5
 
-// Event is a detection, as kept to show it. Its frames are JPEG, see EventFrame.
+// Event is a detection, as kept to show it.
 type Event struct {
 	ID int
 	// BoardID is the board it was detected at.
@@ -39,7 +35,8 @@ type Event struct {
 	ReportErr error
 	Sending   bool
 
-	frames map[frameKey][]byte // JPEG
+	frames map[frameKey]*image.RGBA // read-only, shared with the watcher
+	setup  *replaySetup             // shared by all events of one detection run
 }
 
 // frameKey names a camera's frame of a detection: kind is "before" or "after".
@@ -108,9 +105,8 @@ func (a *App) Event(id int) (Event, bool) {
 	return Event{}, false
 }
 
-// AddEvent keeps a detection to show it, its frames as JPEG (with Options.SaveDir also
-// on disk as PNG, see saveFrames). It returns its ID, a new one unless e has one from
-// newEventID.
+// AddEvent retains the original frames for lossless replay. Callers must leave
+// their pixels unchanged. Options.SaveDir also saves each detection as PNG.
 func (a *App) AddEvent(e Event) int {
 	if e.ID == 0 {
 		e.ID = a.newEventID()
@@ -120,7 +116,11 @@ func (a *App) AddEvent(e Event) int {
 	}
 
 	before, after := e.Before, e.After
-	e.frames = encodeFrames(before, after)
+	e.frames = make(map[frameKey]*image.RGBA)
+	_ = eachFrame(before, after, func(k frameKey, img *image.RGBA) error {
+		e.frames[k] = img
+		return nil
+	})
 	withoutFrames := *e.Event
 	withoutFrames.Before, withoutFrames.After = nil, nil
 	e.Event = &withoutFrames
@@ -130,7 +130,7 @@ func (a *App) AddEvent(e Event) int {
 		e.apply(r)
 		delete(a.reports, e.ID)
 	}
-	// Frames are encoded in the background, a later detection may be done first.
+	// Detections may arrive out of order from background goroutines.
 	i, _ := slices.BinarySearchFunc(a.events, e.ID, func(x Event, id int) int { return x.ID - id })
 	a.events = slices.Insert(a.events, i, e)
 	if own := a.boardEvents(e.BoardID); len(own) > maxEvents {
@@ -172,24 +172,16 @@ func eachFrame(before, after []*image.RGBA, f func(frameKey, *image.RGBA) error)
 	return nil
 }
 
-// encodeFrames returns the frames before and after a detection as JPEG.
-func encodeFrames(before, after []*image.RGBA) map[frameKey][]byte {
-	frames := map[frameKey][]byte{}
-	_ = eachFrame(before, after, func(k frameKey, img *image.RGBA) error {
-		var buf bytes.Buffer
-		// Fails only for a frame larger than JPEG allows: then it isn't kept.
-		if jpeg.Encode(&buf, img, &jpeg.Options{Quality: JPEGQuality}) == nil {
-			frames[k] = buf.Bytes()
-		}
-		return nil
-	})
-	return frames
+// FrameName returns the file name of a camera's frame of a detection, like
+// 003-cam1-before.png, as darts-o-cam analyze reads them.
+func (e Event) FrameName(camera int, kind string) string {
+	return fmt.Sprintf("%03d-%s-%s.png", e.ID, e.Cameras[camera], kind)
 }
 
-// FrameName returns the file name of a camera's frame of a detection, like
-// 003-cam1-before.jpg for ext ".jpg", as darts-o-cam analyze reads them.
-func (e Event) FrameName(camera int, kind, ext string) string {
-	return fmt.Sprintf("%03d-%s-%s%s", e.ID, e.Cameras[camera], kind, ext)
+// EncodeFrame writes a lossless camera frame for replay.
+func EncodeFrame(w io.Writer, img image.Image) error {
+	enc := png.Encoder{CompressionLevel: png.BestSpeed} // hardly larger than the default, 25 % faster
+	return enc.Encode(w, img)
 }
 
 // saveFrames writes a detection's frames into Options.SaveDir as PNG: lossless, so
@@ -198,24 +190,15 @@ func (e Event) FrameName(camera int, kind, ext string) string {
 // but a PNG takes about 3 times as long to encode (~0.6 s per detection with three
 // cameras), too much for every detection, so only with -save.
 func (a *App) saveFrames(e Event, before, after []*image.RGBA) error {
-	enc := png.Encoder{CompressionLevel: png.BestSpeed} // hardly larger than the default, 25 % faster
 	return eachFrame(before, after, func(k frameKey, img *image.RGBA) error {
-		f, err := os.Create(filepath.Join(a.opts.SaveDir, e.FrameName(k.camera, k.kind, ".png")))
-		if err != nil {
-			return err
-		}
-		err = enc.Encode(f, img)
-		if cerr := f.Close(); err == nil {
-			err = cerr
-		}
-		return err
+		return WritePNG(filepath.Join(a.opts.SaveDir, e.FrameName(k.camera, k.kind)), img)
 	})
 }
 
 // EventFrame returns a camera's frame before or after a detection (kind "before" or
-// "after") as JPEG, and the detection; false if there is no such detection, camera or
+// "after") for read-only use, and the detection; false if there is no such detection, camera or
 // frame.
-func (a *App) EventFrame(id, camera int, kind string) ([]byte, Event, bool) {
+func (a *App) EventFrame(id, camera int, kind string) (*image.RGBA, Event, bool) {
 	e, ok := a.Event(id)
 	if !ok || camera < 0 || camera >= len(e.Cameras) {
 		return nil, Event{}, false
@@ -224,37 +207,24 @@ func (a *App) EventFrame(id, camera int, kind string) ([]byte, Event, bool) {
 	return data, e, ok
 }
 
-// JPEGQuality is the quality frames are kept with: high, so the detection on them works
-// like on the original frames.
-const JPEGQuality = 95
-
-// WriteJPEG saves an image as JPEG.
-func WriteJPEG(path string, img image.Image) error {
+// WritePNG saves a camera frame or an annotated image losslessly.
+func WritePNG(path string, img image.Image) error {
 	f, err := os.Create(path)
 	if err != nil {
 		return err
 	}
-	if err := jpeg.Encode(f, img, &jpeg.Options{Quality: JPEGQuality}); err != nil {
+	if err := EncodeFrame(f, img); err != nil {
 		f.Close()
 		return err
 	}
 	return f.Close()
 }
 
-// DecodeJPEG decodes a kept frame.
-func DecodeJPEG(data []byte) (*image.RGBA, error) {
-	img, err := jpeg.Decode(bytes.NewReader(data))
-	if err != nil {
-		return nil, err
-	}
-	return vision.ToRGBA(img), nil
-}
-
-// frame decodes a camera's frame of the detection (kind "before" or "after").
+// frame returns a camera's original frame (kind "before" or "after").
 func (e Event) frame(camera int, kind string) (*image.RGBA, error) {
 	data, ok := e.frames[frameKey{camera, kind}]
 	if !ok {
 		return nil, fmt.Errorf("no frame %s of %s", kind, e.Cameras[camera])
 	}
-	return DecodeJPEG(data)
+	return data, nil
 }

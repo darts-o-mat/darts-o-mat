@@ -4,6 +4,7 @@
 # local camera calibration of darts-o-cam (stays on the camera computer)
 /calibration.json
 /cam*.jpg
+/cam*.png
 # macOS app bundle of darts-o-cam (go run ./tools/macapp)
 /darts-o-cam.app
 # Linux packages of darts-o-cam (go run ./tools/linuxpkg)

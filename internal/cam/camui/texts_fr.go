@@ -103,6 +103,9 @@ func (textsFR) EventExplanation() string {
 	return "Limites : triple de 99 à 107 mm, double de 162 à 170 mm, bull jusqu’à 15,9 mm, bullseye jusqu’à 6,35 mm. Résolution : pixels par mm à cet endroit, vers le centre / le long de l’anneau. Le résultat combine séparément les distances au centre et les angles, chaque caméra étant pondérée par sa résolution dans cette direction : médiane pondérée à partir de trois caméras, moyenne pondérée avec deux (près du centre, par coordonnée). Si la pointe détectée se termine sur une fléchette précédente (« masquée »), cette caméra ne compte que si aucune autre ne voit la fléchette."
 }
 func (textsFR) Before() string                    { return "Avant" }
+func (textsFR) ActualHit() string                 { return "Zone réellement touchée (facultatif, par ex. T20)" }
+func (textsFR) ExportEvent() string               { return "Enregistrer l’erreur de détection (ZIP)" }
+func (textsFR) ExportFailed() string              { return "Impossible d’enregistrer cette détection." }
 func (textsFR) After() string                     { return "Après" }
 func (textsFR) RemoveTitle(name string) string    { return "Retirer " + name }
 func (textsFR) RemoveQuestion(name string) string { return "Retirer " + name + " ?" }

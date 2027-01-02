@@ -1,6 +1,7 @@
 package camui
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"html"
@@ -79,6 +80,7 @@ func TestCalibrateByOneClick(t *testing.T) {
 		t.Skip("long; runs without -short, e.g. in CI")
 	}
 	ui, app, srv, tap := calibrationFixture(t)
+	original := ui.session["cam1"].frame
 
 	_, body := get(t, srv, "/cam/cam1/calibrate")
 	if !strings.Contains(body, "Click once into the narrow outer ring") || strings.Contains(body, "Click where the wire between") {
@@ -90,6 +92,15 @@ func TestCalibrateByOneClick(t *testing.T) {
 		t.Fatalf("answer %d to %q, want a redirect to the check of the grid", resp.StatusCode, resp.Header.Get("Location"))
 	}
 	cam, _ := app.Camera("cam1")
+	if cam.Reference != "cam1.png" || cam.Empty != "cam1-empty.png" {
+		t.Fatalf("unexpected calibration files: %q, %q", cam.Reference, cam.Empty)
+	}
+	for _, name := range []string{cam.Reference, cam.Empty} {
+		saved := loadRGBA(t, filepath.Join(app.Dir(), name))
+		if !bytes.Equal(saved.Pix, original.Pix) {
+			t.Errorf("%s differs from the original frame", name)
+		}
+	}
 	if cam.Refined == nil || cam.Width != 1280 || cam.Height != 720 {
 		t.Errorf("not saved: refined %v, size %d×%d", cam.Refined, cam.Width, cam.Height)
 	}
