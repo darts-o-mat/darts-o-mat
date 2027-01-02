@@ -3,6 +3,7 @@ package view
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sj14/darts-o-mat/internal/common/dartboard"
 	"github.com/sj14/darts-o-mat/internal/server/domain/game"
@@ -90,5 +91,24 @@ func TestHalveItPresetHasNoSequenceEditor(t *testing.T) {
 		if strings.Contains(html, field) {
 			t.Errorf("fixed preset exposes %s", field)
 		}
+	}
+}
+
+// The badge of an open game shows the limit it is played with: a Halve-It leg ends
+// after eight rounds, whatever round limit the game stores.
+func TestHalveItLobbyBadge(t *testing.T) {
+	t.Parallel()
+	settings := game.Settings{Mode: game.ModeSegmentTraining, Rules: new(segmenttraining.HalveItSettings()), RoundLimit: 50}
+	lobby := service.OpenLobby{ID: 42, Settings: settings, Seats: 2, CreatedAt: time.Now()}
+	var out strings.Builder
+	if err := lobbyRow(t.Context(), lobby, nil).Render(t.Context(), &out); err != nil {
+		t.Fatal(err)
+	}
+	texts := T(t.Context())
+	if !strings.Contains(out.String(), texts.MaxRounds(segmenttraining.HalveItRounds)) {
+		t.Errorf("lobby row missing the eight-round badge: %s", out.String())
+	}
+	if strings.Contains(out.String(), texts.MaxRounds(50)) {
+		t.Error("lobby row shows the stored round limit instead of the played one")
 	}
 }

@@ -214,12 +214,12 @@ func lobbyRow(ctx context.Context, l service.OpenLobby, boards []board.Board) m.
 	}
 	detail += " · " + t.PlayersOfSeats(len(l.Joined), l.Seats) + " · " + waiting(t, l)
 	var badges m.Component = m.Fragment()
-	if l.BoardOnly || l.Settings.BullOff || l.Settings.TurnSeconds > 0 || l.Settings.RoundLimit < game.MaxRoundLimit {
+	if limit := settingsRoundLimit(l.Settings); l.BoardOnly || l.Settings.BullOff || l.Settings.TurnSeconds > 0 || limit < game.MaxRoundLimit {
 		badges = h.Div{Class: "mt-1 flex flex-wrap gap-1.5"}.With(
 			m.If(l.BoardOnly, statusBadge("📷 "+t.BoardRequired(), "bg-board-green/25 text-emerald-300")),
 			m.If(l.Settings.BullOff, statusBadge(t.BullOff(), "bg-board-red/25 text-red-300")),
 			m.If(l.Settings.TurnSeconds > 0, statusBadge(t.TurnTime(l.Settings.TurnSeconds), "bg-white/10 text-white/60")),
-			m.If(l.Settings.RoundLimit < game.MaxRoundLimit, statusBadge(t.MaxRounds(l.Settings.RoundLimit), "bg-white/10 text-white/60")),
+			m.If(limit < game.MaxRoundLimit, statusBadge(t.MaxRounds(limit), "bg-white/10 text-white/60")),
 		)
 	}
 	var boardField m.Component

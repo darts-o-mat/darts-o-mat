@@ -854,11 +854,13 @@ func roundLabel(t Texts, round, limit int) string {
 	return t.RoundN(round)
 }
 
-func gameRoundLimit(g game.Game) int {
-	if rules, ok := g.Rules.(*segmenttraining.Settings); ok {
-		return rules.RoundLimit(g.RoundLimit)
+// settingsRoundLimit is the round limit a game of these settings is played with: the
+// mode's own cap (Shanghai and Halve-It end earlier), else the stored one.
+func settingsRoundLimit(s game.Settings) int {
+	if rules, ok := s.Rules.(*segmenttraining.Settings); ok {
+		return rules.RoundLimit(s.RoundLimit)
 	}
-	return g.RoundLimit
+	return s.RoundLimit
 }
 
 // roundLimits are the round limits the start form offers (game.Settings.RoundLimit).

@@ -153,7 +153,7 @@ func gameTitle(v service.GameView, p *progress, chooseInput, keypad bool) m.Comp
 			roundInfo = m.Fragment(
 				h.Span{
 					Class: "rounded-full bg-white/10 px-3 py-1 font-display text-base font-semibold uppercase tracking-wider",
-					Text:  roundLabel(t, p.Round, gameRoundLimit(v.Game)),
+					Text:  roundLabel(t, p.Round, settingsRoundLimit(v.Game.Settings)),
 				},
 				m.If(v.Game.Sets > 1, h.Span{
 					Class: "rounded-full bg-sky-400/20 px-3 py-1 font-display text-base font-semibold uppercase tracking-wider text-sky-300",
